@@ -1,0 +1,18 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+Route::view('/', 'welcome')->name('home');
+
+Route::middleware(['auth'])->group(function () {
+    Route::view('dashboard', 'dashboard')->name('dashboard');
+
+    Route::livewire('admin-users', 'pages::admin.admin-users')
+        ->middleware('super_admin')
+        ->name('admin-users.index');
+    Route::livewire('courses', 'pages::admin.courses')->name('courses.index');
+    Route::livewire('leads', 'pages::admin.leads')->name('leads.index');
+    Route::livewire('students', 'pages::admin.students')->name('students.index');
+});
+
+require __DIR__.'/settings.php';

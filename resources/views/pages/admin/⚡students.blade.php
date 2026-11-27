@@ -1,0 +1,328 @@
+<?php
+
+use App\Models\AdminUser;
+use App\Models\Course;
+use App\Models\Student;
+use Flux\Flux;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+new #[Title('Students')] class extends Component {
+    use WithPagination;
+
+    public string $search = '';
+
+    public bool $showFormModal = false;
+    public bool $showDeleteModal = false;
+
+    public ?int $editingId = null;
+    public ?int $deletingId = null;
+
+    public string $student_number = '';
+    public string $student_phone_no = '';
+    public string $student_name = '';
+    public string $student_class = '';
+    public string $student_school = '';
+    public string $contact_person = '';
+    public string $course_studying = '';
+    public string $teacher_assigned = '';
+    public string $start_date = '';
+    public string $end_date = '';
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function students()
+    {
+        return Student::query()
+            ->when($this->search !== '', function ($query) {
+                $query->where(function ($q) {
+                    $q->where('student_number', 'like', "%{$this->search}%")
+                        ->orWhere('student_name', 'like', "%{$this->search}%")
+                        ->orWhere('student_phone_no', 'like', "%{$this->search}%")
+                        ->orWhere('student_class', 'like', "%{$this->search}%")
+                        ->orWhere('student_school', 'like', "%{$this->search}%")
+                        ->orWhere('contact_person', 'like', "%{$this->search}%")
+                        ->orWhere('course_studying', 'like', "%{$this->search}%")
+                        ->orWhere('teacher_assigned', 'like', "%{$this->search}%");
+                });
+            })
+            ->orderByDesc('student_id')
+            ->paginate(10);
+    }
+
+    #[Computed]
+    public function availableCourses()
+    {
+        return Course::query()->where('active_status', true)->orderBy('course_name')->get();
+    }
+
+    #[Computed]
+    public function availableTeachers()
+    {
+        return AdminUser::query()
+            ->where('role', 'teacher')
+            ->where('active_status', true)
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function openCreate(): void
+    {
+        $this->resetForm();
+        $this->start_date = now()->toDateString();
+        $this->student_number = 'ST-'.str_pad((string) (Student::max('student_id') + 1), 4, '0', STR_PAD_LEFT);
+        $this->showFormModal = true;
+    }
+
+    public function openEdit(int $id): void
+    {
+        $student = Student::findOrFail($id);
+
+        $this->editingId = $student->student_id;
+        $this->student_number = $student->student_number;
+        $this->student_phone_no = $student->student_phone_no;
+        $this->student_name = (string) ($student->student_name ?? '');
+        $this->student_class = (string) ($student->student_class ?? '');
+        $this->student_school = (string) ($student->student_school ?? '');
+        $this->contact_person = (string) ($student->contact_person ?? '');
+        $this->course_studying = $student->course_studying;
+        $this->teacher_assigned = (string) ($student->teacher_assigned ?? '');
+        $this->start_date = $student->start_date?->toDateString() ?? '';
+        $this->end_date = $student->end_date?->toDateString() ?? '';
+
+        $this->resetValidation();
+        $this->showFormModal = true;
+    }
+
+    public function save(): void
+    {
+        $validated = $this->validate([
+            'student_number' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('students', 'student_number')->ignore($this->editingId, 'student_id'),
+            ],
+            'student_phone_no' => ['required', 'string', 'max:50'],
+            'student_name' => ['required', 'string', 'max:255'],
+            'student_class' => ['nullable', 'string', 'max:100'],
+            'student_school' => ['nullable', 'string', 'max:255'],
+            'contact_person' => ['nullable', 'string', 'max:255'],
+            'course_studying' => ['required', 'string', 'max:255'],
+            'teacher_assigned' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+
+        $validated['start_date'] = $validated['start_date'] ?: null;
+        $validated['end_date'] = $validated['end_date'] ?: null;
+
+        if ($this->editingId) {
+            Student::findOrFail($this->editingId)->update($validated);
+            Flux::toast(variant: 'success', text: __('Student updated.'));
+        } else {
+            Student::create($validated);
+            Flux::toast(variant: 'success', text: __('Student enrolled.'));
+        }
+
+        $this->showFormModal = false;
+        $this->resetForm();
+    }
+
+    public function confirmDelete(int $id): void
+    {
+        $this->deletingId = $id;
+        $this->showDeleteModal = true;
+    }
+
+    public function delete(): void
+    {
+        if ($this->deletingId) {
+            Student::findOrFail($this->deletingId)->delete();
+            Flux::toast(variant: 'success', text: __('Student deleted.'));
+        }
+
+        $this->deletingId = null;
+        $this->showDeleteModal = false;
+    }
+
+    private function resetForm(): void
+    {
+        $this->editingId = null;
+        $this->student_number = '';
+        $this->student_phone_no = '';
+        $this->student_name = '';
+        $this->student_class = '';
+        $this->student_school = '';
+        $this->contact_person = '';
+        $this->course_studying = '';
+        $this->teacher_assigned = '';
+        $this->start_date = '';
+        $this->end_date = '';
+        $this->resetValidation();
+    }
+}; ?>
+
+<div class="space-y-6">
+    <!-- Page Header Card -->
+    <div class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-500"></div>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <span class="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">{{ __('Operations • Enrollments') }}</span>
+                <flux:heading size="xl" class="mt-2">{{ __('Students') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('Manage enrolled students, assigned teachers, courses, and study dates.') }}</flux:text>
+            </div>
+
+            <flux:button variant="primary" icon="plus" wire:click="openCreate">
+                {{ __('Add Student') }}
+            </flux:button>
+        </div>
+    </div>
+
+    <div class="rounded-2xl border border-zinc-200/90 bg-white/95 p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search by student #, name, phone, class, school, course, or teacher...')" />
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
+                <thead class="bg-zinc-50 dark:bg-zinc-800/60">
+                    <tr class="text-left text-xs font-medium tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                        <th class="px-4 py-3">{{ __('Student #') }}</th>
+                        <th class="px-4 py-3">{{ __('Student & School') }}</th>
+                        <th class="px-4 py-3">{{ __('Phone & Contact') }}</th>
+                        <th class="px-4 py-3">{{ __('Course Studying') }}</th>
+                        <th class="px-4 py-3">{{ __('Teacher Assigned') }}</th>
+                        <th class="px-4 py-3">{{ __('Duration') }}</th>
+                        <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
+                    @forelse ($this->students as $student)
+                        <tr wire:key="student-{{ $student->student_id }}" class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                            <td class="px-4 py-3 font-mono text-xs font-medium text-zinc-900 dark:text-white">{{ $student->student_number }}</td>
+                            <td class="px-4 py-3">
+                                <div class="font-medium text-zinc-900 dark:text-white">{{ $student->student_name ?: '—' }}</div>
+                                <div class="text-xs text-zinc-500 dark:text-zinc-400">
+                                    {{ $student->student_class ?: '—' }}
+                                    {{ $student->student_school ? '• '.$student->student_school : '' }}
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="text-zinc-900 dark:text-white">{{ $student->student_phone_no }}</div>
+                                <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $student->contact_person ?: '—' }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300">{{ $student->course_studying }}</td>
+                            <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300">{{ $student->teacher_assigned ?: '—' }}</td>
+                            <td class="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
+                                {{ $student->start_date?->format('Y-m-d') ?: '—' }}
+                                &rarr;
+                                {{ $student->end_date?->format('Y-m-d') ?: 'Ongoing' }}
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $student->student_id }})">{{ __('Edit') }}</flux:button>
+                                    <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $student->student_id }})">{{ __('Delete') }}</flux:button>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-6 py-14 text-center">
+                                <div class="mx-auto flex max-w-sm flex-col items-center">
+                                    <span class="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+                                        <flux:icon name="academic-cap" class="size-6" />
+                                    </span>
+                                    <p class="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">{{ __('No students enrolled yet') }}</p>
+                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Enroll your first student and assign a course and teacher.') }}</p>
+                                    <flux:button variant="primary" size="sm" icon="plus" class="mt-4" wire:click="openCreate">
+                                        {{ __('Add Student') }}
+                                    </flux:button>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($this->students->hasPages())
+            <div class="border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                {{ $this->students->links() }}
+            </div>
+        @endif
+    </div>
+
+    <flux:modal wire:model="showFormModal" class="max-w-lg">
+        <form wire:submit="save" class="space-y-4">
+            <flux:heading size="lg">{{ $editingId ? __('Edit Student') : __('Add Student') }}</flux:heading>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:input wire:model="student_number" :label="__('Student Number')" required />
+                <flux:input wire:model="student_name" :label="__('Student Name')" required />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:input wire:model="student_phone_no" :label="__('Student Phone No')" required />
+                <flux:input wire:model="contact_person" :label="__('Contact Person')" />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:input wire:model="student_class" :label="__('Student Class')" placeholder="e.g. Grade 10" />
+                <flux:input wire:model="student_school" :label="__('Student School')" placeholder="e.g. Oakridge High" />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                @if ($this->availableCourses->isNotEmpty())
+                    <flux:select wire:model="course_studying" :label="__('Course Studying')" required>
+                        <option value="">{{ __('Select a course') }}</option>
+                        @foreach ($this->availableCourses as $course)
+                            <option value="{{ $course->course_name }}">{{ $course->course_name }}</option>
+                        @endforeach
+                    </flux:select>
+                @else
+                    <flux:input wire:model="course_studying" :label="__('Course Studying')" required />
+                @endif
+
+                @if ($this->availableTeachers->isNotEmpty())
+                    <flux:select wire:model="teacher_assigned" :label="__('Teacher Assigned')">
+                        <option value="">{{ __('Select a teacher') }}</option>
+                        @foreach ($this->availableTeachers as $teacher)
+                            <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
+                        @endforeach
+                    </flux:select>
+                @else
+                    <flux:input wire:model="teacher_assigned" :label="__('Teacher Assigned')" />
+                @endif
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:input wire:model="start_date" type="date" :label="__('Start Date')" />
+                <flux:input wire:model="end_date" type="date" :label="__('End Date')" />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <flux:button variant="ghost" type="button" wire:click="$set('showFormModal', false)">{{ __('Cancel') }}</flux:button>
+                <flux:button variant="primary" type="submit">{{ $editingId ? __('Update') : __('Create') }}</flux:button>
+            </div>
+        </form>
+    </flux:modal>
+
+    <flux:modal wire:model="showDeleteModal" class="max-w-sm">
+        <div class="space-y-4">
+            <flux:heading size="lg">{{ __('Delete Student?') }}</flux:heading>
+            <flux:text>{{ __('This will permanently remove the student record.') }}</flux:text>
+            <div class="flex justify-end gap-2">
+                <flux:button variant="ghost" wire:click="$set('showDeleteModal', false)">{{ __('Cancel') }}</flux:button>
+                <flux:button variant="danger" wire:click="delete">{{ __('Delete') }}</flux:button>
+            </div>
+        </div>
+    </flux:modal>
+</div>

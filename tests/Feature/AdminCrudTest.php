@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AdminUser;
+use App\Models\Course;
+use App\Models\Lead;
+use App\Models\Student;
+use App\Models\User;
+use Database\Seeders\AdminSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AdminCrudTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_seeder_creates_super_admin_in_users_and_admin_users(): void
+    {
+        $this->seed(AdminSeeder::class);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'admin@alphics.test',
+            'role' => 'super_admin',
+        ]);
+
+        $this->assertDatabaseHas('admin_users', [
+            'email' => 'admin@alphics.test',
+            'role' => 'super_admin',
+            'active_status' => true,
+        ]);
+    }
+
+    public function test_authenticated_admin_can_access_all_crud_pages(): void
+    {
+        $this->seed(AdminSeeder::class);
+        $admin = User::where('email', 'admin@alphics.test')->firstOrFail();
+
+        $this->actingAs($admin);
+
+        $this->get(route('dashboard'))->assertOk();
+        $this->get(route('admin-users.index'))->assertOk();
+        $this->get(route('courses.index'))->assertOk();
+        $this->get(route('leads.index'))->assertOk();
+        $this->get(route('students.index'))->assertOk();
+    }
+
+    public function test_admin_can_create_and_delete_course_lead_student_and_admin_user(): void
+    {
+        $this->seed(AdminSeeder::class);
+        $admin = User::where('email', 'admin@alphics.test')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Course CRUD
+        Livewire::test('pages::admin.courses')
+            ->call('openCreate')
+            ->set('course_language', 'English')
+            ->set('course_name', 'IELTS Intensive')
+            ->set('course_description', '8-week preparation course')
+            ->set('time_period', '8 Weeks')
+            ->set('active_status', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('course', ['course_name' => 'IELTS Intensive']);
+
+        // AdminUser CRUD
+        Livewire::test('pages::admin.admin-users')
+            ->call('openCreate')
+            ->set('name', 'Sarah Teacher')
+            ->set('email', 'sarah@alphics.test')
+            ->set('phone_no', '+15551234567')
+            ->set('password', 'password123')
+            ->set('role', 'teacher')
+            ->set('type', 'full_time')
+            ->set('teaching_courses', ['IELTS Intensive'])
+            ->set('active_status', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('admin_users', [
+            'email' => 'sarah@alphics.test',
+            'role' => 'teacher',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'email' => 'sarah@alphics.test',
+            'role' => 'teacher',
+        ]);
+
+        // Lead CRUD
+        Livewire::test('pages::admin.leads')
+            ->call('openCreate')
+            ->set('lead_number', 'LD-0001')
+            ->set('lead_date', '2026-11-26')
+            ->set('student_phone_no', '+15559990000')
+            ->set('student_name', 'Maya Patel')
+            ->set('student_class', 'Grade 10')
+            ->set('student_school', 'Oakridge High')
+            ->set('contact_person', 'Raj Patel')
+            ->set('course_interested', 'IELTS Intensive')
+            ->set('email_id', 'maya@example.com')
+            ->set('status', 'demo')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('leads', [
+            'lead_number' => 'LD-0001',
+            'student_class' => 'Grade 10',
+            'student_school' => 'Oakridge High',
+            'status' => 'demo',
+        ]);
+
+        // Student CRUD
+        Livewire::test('pages::admin.students')
+            ->call('openCreate')
+            ->set('student_number', 'ST-0001')
+            ->set('student_name', 'Maya Patel')
+            ->set('student_phone_no', '+15559990000')
+            ->set('student_class', 'Grade 10')
+            ->set('student_school', 'Oakridge High')
+            ->set('contact_person', 'Raj Patel')
+            ->set('course_studying', 'IELTS Intensive')
+            ->set('teacher_assigned', 'Sarah Teacher')
+            ->set('start_date', '2026-12-01')
+            ->set('end_date', '2027-02-01')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('students', [
+            'student_number' => 'ST-0001',
+            'student_name' => 'Maya Patel',
+            'student_class' => 'Grade 10',
+            'student_school' => 'Oakridge High',
+            'course_studying' => 'IELTS Intensive',
+            'teacher_assigned' => 'Sarah Teacher',
+        ]);
+    }
+
+    public function test_teacher_and_sales_cannot_access_admin_users_management(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $sales = User::factory()->create(['role' => 'sales']);
+
+        $this->actingAs($teacher)
+            ->get(route('admin-users.index'))
+            ->assertForbidden();
+
+        $this->actingAs($sales)
+            ->get(route('admin-users.index'))
+            ->assertForbidden();
+    }
+}

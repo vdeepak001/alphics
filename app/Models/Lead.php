@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+#[Fillable([
+    'lead_number',
+    'lead_date',
+    'student_phone_no',
+    'student_name',
+    'student_class',
+    'student_school',
+    'contact_person',
+    'course_interested',
+    'email_id',
+    'status',
+])]
+class Lead extends Model
+{
+    public const STATUSES = [
+        'open' => 'Open',
+        'demo' => 'Demo',
+        'later' => 'Later',
+        'moved' => 'Moved',
+        'drop' => 'Drop',
+    ];
+
+    protected $table = 'leads';
+
+    protected $primaryKey = 'lead_id';
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'lead_date' => 'date',
+        ];
+    }
+}
