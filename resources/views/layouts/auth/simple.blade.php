@@ -15,11 +15,12 @@
                 </div>
 
                 <div class="relative z-10 flex items-center justify-between">
-                    <a href="{{ route('home') }}" class="flex items-center gap-3" wire:navigate>
-                        <span class="flex size-10 items-center justify-center rounded-xl bg-white text-zinc-950 shadow-sm">
-                            <x-app-logo-icon class="size-5" />
-                        </span>
-                        <span class="text-xl font-semibold tracking-tight">{{ config('app.name', 'Alphics') }}</span>
+                    <a href="{{ route('home') }}" class="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-md" wire:navigate>
+                        <img
+                            src="{{ asset('alphic-trans.png') }}"
+                            alt="{{ config('app.name', 'Alphics') }}"
+                            class="h-10 w-auto max-w-[180px] object-contain"
+                        />
                     </a>
                 </div>
 
@@ -92,11 +93,12 @@
 
                 <!-- Mobile Header -->
                 <div class="mx-auto mb-6 flex w-full max-w-md items-center justify-center lg:hidden">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2.5" wire:navigate>
-                        <span class="flex size-9 items-center justify-center rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-zinc-950">
-                            <x-app-logo-icon class="size-5" />
-                        </span>
-                        <span class="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">{{ config('app.name', 'Alphics') }}</span>
+                    <a href="{{ route('home') }}" class="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-sm ring-1 ring-zinc-200/80" wire:navigate>
+                        <img
+                            src="{{ asset('alphic-trans.png') }}"
+                            alt="{{ config('app.name', 'Alphics') }}"
+                            class="h-9 w-auto max-w-[160px] object-contain"
+                        />
                     </a>
                 </div>
 
