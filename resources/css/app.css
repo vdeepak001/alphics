@@ -64,3 +64,40 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Alphics Split Theme: Black gradient left sidebar + crisp white right workspace */
+html.alphics-split-theme [data-flux-sidebar] {
+    background-image: linear-gradient(180deg, #09090b 0%, #111116 55%, #131426 100%) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+}
+
+html.alphics-split-theme [data-flux-sidebar] [data-flux-brand] {
+    color: #ffffff !important;
+}
+
+html.alphics-split-theme [data-flux-sidebar] [data-flux-navlist-group] > div:first-child {
+    color: #a1a1aa !important;
+}
+
+html.alphics-split-theme [data-flux-sidebar] [data-flux-navlist-item] {
+    color: #d4d4d8 !important;
+}
+
+html.alphics-split-theme [data-flux-sidebar] [data-flux-navlist-item]:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+}
+
+html.alphics-split-theme [data-flux-sidebar] [data-flux-navlist-item][data-current] {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+html.alphics-split-theme [data-flux-sidebar] [data-flux-profile] {
+    color: #e4e4e7 !important;
+}
+
+html.alphics-split-theme [data-flux-main] {
+    background-color: #ffffff !important;
+}

@@ -13,3 +13,13 @@
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance
+<script>
+    (() => {
+        const applySidebarTheme = () => {
+            const theme = localStorage.getItem('alphics_sidebar_theme') || 'default';
+            document.documentElement.classList.toggle('alphics-split-theme', theme === 'alphics');
+        };
+        applySidebarTheme();
+        document.addEventListener('livewire:navigated', applySidebarTheme);
+    })();
+</script>

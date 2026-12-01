@@ -32,6 +32,13 @@ new #[Title('Leads')] class extends Component {
     public string $email_id = '';
     public string $status = 'open';
 
+    public function mount(): void
+    {
+        if (request()->boolean('create')) {
+            $this->openCreate();
+        }
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();

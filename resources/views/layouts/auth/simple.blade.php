@@ -21,13 +21,6 @@
                         </span>
                         <span class="text-xl font-semibold tracking-tight">{{ config('app.name', 'Alphics') }}</span>
                     </a>
-
-                    <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white" wire:navigate>
-                        <svg class="size-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clip-rule="evenodd" />
-                        </svg>
-                        Back to site
-                    </a>
                 </div>
 
                 <div class="relative z-10 my-auto py-12">
@@ -98,15 +91,12 @@
                 </div>
 
                 <!-- Mobile Header -->
-                <div class="mx-auto mb-6 flex w-full max-w-md items-center justify-between lg:hidden">
+                <div class="mx-auto mb-6 flex w-full max-w-md items-center justify-center lg:hidden">
                     <a href="{{ route('home') }}" class="flex items-center gap-2.5" wire:navigate>
                         <span class="flex size-9 items-center justify-center rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-zinc-950">
                             <x-app-logo-icon class="size-5" />
                         </span>
                         <span class="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">{{ config('app.name', 'Alphics') }}</span>
-                    </a>
-                    <a href="{{ route('home') }}" class="text-xs font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white" wire:navigate>
-                        &larr; Home
                     </a>
                 </div>
 
