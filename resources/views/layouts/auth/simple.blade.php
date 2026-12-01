@@ -14,12 +14,12 @@
                     <div class="absolute inset-0 bg-[radial-gradient(#ffffff14_1px,transparent_1px)] [background-size:24px_24px]"></div>
                 </div>
 
-                <div class="relative z-10 w-full">
-                    <a href="{{ route('home') }}" class="block w-full" wire:navigate>
+                <div class="relative z-10 flex w-full justify-center">
+                    <a href="{{ route('home') }}" class="flex w-full justify-center" wire:navigate>
                         <img
                             src="{{ asset('alphic-trans.png') }}"
                             alt="{{ config('app.name', 'Alphics') }}"
-                            class="h-auto w-full object-contain"
+                            class="h-auto w-[35%] object-contain"
                         />
                     </a>
                 </div>
@@ -92,12 +92,12 @@
                 </div>
 
                 <!-- Mobile Header -->
-                <div class="mx-auto mb-6 w-full max-w-md lg:hidden">
-                    <a href="{{ route('home') }}" class="block w-full" wire:navigate>
+                <div class="mx-auto mb-6 flex w-full max-w-md justify-center lg:hidden">
+                    <a href="{{ route('home') }}" class="flex w-full justify-center" wire:navigate>
                         <img
                             src="{{ asset('alphic-trans.png') }}"
                             alt="{{ config('app.name', 'Alphics') }}"
-                            class="h-auto w-full object-contain"
+                            class="h-auto w-[35%] object-contain"
                         />
                     </a>
                 </div>
