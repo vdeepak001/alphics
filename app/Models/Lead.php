@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
     'contact_person',
     'course_interested',
     'email_id',
+    'lead_from',
+    'category',
     'status',
 ])]
 class Lead extends Model
@@ -25,6 +27,14 @@ class Lead extends Model
         'later' => 'Later',
         'moved' => 'Moved',
         'drop' => 'Drop',
+    ];
+
+    public const LEAD_SOURCES = [
+        'Whatsapp',
+        'Instagram',
+        'Facebook',
+        'Website',
+        'Linkedin',
     ];
 
     protected $table = 'leads';

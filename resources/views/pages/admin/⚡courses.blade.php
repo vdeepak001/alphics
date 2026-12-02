@@ -2,6 +2,7 @@
 
 use App\Models\Course;
 use Flux\Flux;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -11,6 +12,7 @@ new #[Title('Courses')] class extends Component {
     use WithPagination;
 
     public string $search = '';
+    public string $categoryFilter = '';
     public string $statusFilter = '';
 
     public bool $showFormModal = false;
@@ -19,6 +21,7 @@ new #[Title('Courses')] class extends Component {
     public ?int $editingId = null;
     public ?int $deletingId = null;
 
+    public string $category = 'Kids';
     public string $course_language = '';
     public string $course_name = '';
     public string $course_description = '';
@@ -26,6 +29,11 @@ new #[Title('Courses')] class extends Component {
     public bool $active_status = true;
 
     public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedCategoryFilter(): void
     {
         $this->resetPage();
     }
@@ -42,10 +50,12 @@ new #[Title('Courses')] class extends Component {
             ->when($this->search !== '', function ($query) {
                 $query->where(function ($q) {
                     $q->where('course_name', 'like', "%{$this->search}%")
+                        ->orWhere('category', 'like', "%{$this->search}%")
                         ->orWhere('course_language', 'like', "%{$this->search}%")
                         ->orWhere('time_period', 'like', "%{$this->search}%");
                 });
             })
+            ->when($this->categoryFilter !== '', fn ($q) => $q->where('category', $this->categoryFilter))
             ->when($this->statusFilter !== '', fn ($q) => $q->where('active_status', $this->statusFilter === '1'))
             ->orderByDesc('course_id')
             ->paginate(10);
@@ -62,6 +72,7 @@ new #[Title('Courses')] class extends Component {
         $course = Course::findOrFail($id);
 
         $this->editingId = $course->course_id;
+        $this->category = $course->category ?: 'Kids';
         $this->course_language = $course->course_language;
         $this->course_name = $course->course_name;
         $this->course_description = (string) ($course->course_description ?? '');
@@ -75,6 +86,7 @@ new #[Title('Courses')] class extends Component {
     public function save(): void
     {
         $validated = $this->validate([
+            'category' => ['required', Rule::in(Course::CATEGORIES)],
             'course_language' => ['required', 'string', 'max:100'],
             'course_name' => ['required', 'string', 'max:255'],
             'course_description' => ['nullable', 'string'],
@@ -114,6 +126,7 @@ new #[Title('Courses')] class extends Component {
     private function resetForm(): void
     {
         $this->editingId = null;
+        $this->category = 'Kids';
         $this->course_language = '';
         $this->course_name = '';
         $this->course_description = '';
@@ -143,9 +156,17 @@ new #[Title('Courses')] class extends Component {
     <!-- Search & Filter Bar -->
     <div class="flex flex-col gap-3 rounded-2xl border border-zinc-200/90 bg-white/95 p-4 shadow-sm sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-900/95">
         <div class="flex-1">
-            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search by course name, language, or time period...')" />
+            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search by course name, category, language, or time period...')" />
         </div>
-        <div class="w-full sm:w-48">
+        <div class="w-full sm:w-44">
+            <flux:select wire:model.live="categoryFilter">
+                <option value="">{{ __('All Categories') }}</option>
+                @foreach (Course::CATEGORIES as $cat)
+                    <option value="{{ $cat }}">{{ $cat }}</option>
+                @endforeach
+            </flux:select>
+        </div>
+        <div class="w-full sm:w-44">
             <flux:select wire:model.live="statusFilter">
                 <option value="">{{ __('All Statuses') }}</option>
                 <option value="1">{{ __('Active') }}</option>
@@ -161,6 +182,7 @@ new #[Title('Courses')] class extends Component {
                 <thead class="bg-zinc-50 dark:bg-zinc-800/60">
                     <tr class="text-left text-xs font-medium tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
                         <th class="px-4 py-3">{{ __('ID') }}</th>
+                        <th class="px-4 py-3">{{ __('Category') }}</th>
                         <th class="px-4 py-3">{{ __('Course Name') }}</th>
                         <th class="px-4 py-3">{{ __('Language') }}</th>
                         <th class="px-4 py-3">{{ __('Time Period') }}</th>
@@ -172,6 +194,16 @@ new #[Title('Courses')] class extends Component {
                     @forelse ($this->courses as $course)
                         <tr wire:key="course-{{ $course->course_id }}" class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
                             <td class="px-4 py-3 font-mono text-xs text-zinc-500">#{{ $course->course_id }}</td>
+                            <td class="px-4 py-3">
+                                <span @class([
+                                    'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
+                                    'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $course->category === 'Kids',
+                                    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $course->category === 'Adults',
+                                    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $course->category === 'Teachers',
+                                ])>
+                                    {{ $course->category }}
+                                </span>
+                            </td>
                             <td class="px-4 py-3">
                                 <div class="font-medium text-zinc-900 dark:text-white">{{ $course->course_name }}</div>
                                 @if ($course->course_description)
@@ -196,7 +228,7 @@ new #[Title('Courses')] class extends Component {
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-14 text-center">
+                            <td colspan="7" class="px-6 py-14 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
                                     <span class="flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
                                         <flux:icon name="book-open" class="size-6" />
@@ -223,6 +255,12 @@ new #[Title('Courses')] class extends Component {
     <flux:modal wire:model="showFormModal" class="max-w-lg">
         <form wire:submit="save" class="space-y-4">
             <flux:heading size="lg">{{ $editingId ? __('Edit Course') : __('Add Course') }}</flux:heading>
+
+            <flux:select wire:model="category" :label="__('Category')" required>
+                @foreach (Course::CATEGORIES as $cat)
+                    <option value="{{ $cat }}">{{ $cat }}</option>
+                @endforeach
+            </flux:select>
 
             <flux:input wire:model="course_name" :label="__('Course Name')" placeholder="e.g. Spoken English Mastery" required />
 

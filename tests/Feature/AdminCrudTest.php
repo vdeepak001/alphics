@@ -55,6 +55,7 @@ class AdminCrudTest extends TestCase
         // Course CRUD
         Livewire::test('pages::admin.courses')
             ->call('openCreate')
+            ->set('category', 'Adults')
             ->set('course_language', 'English')
             ->set('course_name', 'IELTS Intensive')
             ->set('course_description', '8-week preparation course')
@@ -63,7 +64,10 @@ class AdminCrudTest extends TestCase
             ->call('save')
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas('course', ['course_name' => 'IELTS Intensive']);
+        $this->assertDatabaseHas('course', [
+            'category' => 'Adults',
+            'course_name' => 'IELTS Intensive',
+        ]);
 
         // AdminUser CRUD
         Livewire::test('pages::admin.admin-users')
@@ -98,8 +102,10 @@ class AdminCrudTest extends TestCase
             ->set('student_class', 'Grade 10')
             ->set('student_school', 'Oakridge High')
             ->set('contact_person', 'Raj Patel')
+            ->set('category', 'Adults')
             ->set('course_interested', 'IELTS Intensive')
             ->set('email_id', 'maya@example.com')
+            ->set('lead_from', 'Whatsapp')
             ->set('status', 'demo')
             ->call('save')
             ->assertHasNoErrors();
@@ -108,6 +114,9 @@ class AdminCrudTest extends TestCase
             'lead_number' => 'LD-0001',
             'student_class' => 'Grade 10',
             'student_school' => 'Oakridge High',
+            'category' => 'Adults',
+            'course_interested' => 'IELTS Intensive',
+            'lead_from' => 'Whatsapp',
             'status' => 'demo',
         ]);
 
@@ -149,5 +158,26 @@ class AdminCrudTest extends TestCase
         $this->actingAs($sales)
             ->get(route('admin-users.index'))
             ->assertForbidden();
+    }
+
+    public function test_leads_course_interested_filters_by_selected_category(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
+            'course_name' => 'Php',
+            'time_period' => '4 Weeks',
+            'active_status' => true,
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test('pages::admin.leads')
+            ->call('openCreate')
+            ->set('category', 'Adults')
+            ->assertDontSeeHtml('<option value="Php">Php</option>')
+            ->set('category', 'Kids')
+            ->assertSeeHtml('<option value="Php">Php</option>');
     }
 }

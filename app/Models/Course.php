@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
+    'category',
     'course_language',
     'course_name',
     'course_description',
@@ -14,6 +15,12 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class Course extends Model
 {
+    public const CATEGORIES = [
+        'Kids',
+        'Adults',
+        'Teachers',
+    ];
+
     protected $table = 'course';
 
     protected $primaryKey = 'course_id';
