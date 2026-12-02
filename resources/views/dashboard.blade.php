@@ -4,7 +4,11 @@
         $coursesCount = \App\Models\Course::count();
         $leadsCount = \App\Models\Lead::count();
         $studentsCount = \App\Models\Student::count();
-        $recentLeads = \App\Models\Lead::query()->orderByDesc('lead_id')->limit(5)->get();
+        $recentLeads = \App\Models\Lead::query()
+            ->whereIn('status', ['open', 'block', 'demo'])
+            ->orderByDesc('lead_id')
+            ->limit(5)
+            ->get();
         $reminderDate = request()->string('reminder_date')->toString() ?: now()->toDateString();
         $callLaterReminders = \App\Models\Lead::query()
             ->where('status', 'call_later')
