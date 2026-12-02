@@ -390,7 +390,11 @@ new #[Title('Leads')] class extends Component {
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <flux:input wire:model="student_name" :label="__('Student Name')" />
-                <flux:input wire:model="student_phone_no" :label="__('Student Phone No')" required />
+                <flux:field>
+                    <flux:label>{{ __('Student Phone No') }} <span class="text-red-500">*</span></flux:label>
+                    <flux:input wire:model="student_phone_no" required />
+                    <flux:error name="student_phone_no" />
+                </flux:field>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
