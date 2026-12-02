@@ -68,6 +68,13 @@ new #[Title('Admin Users')] class extends Component {
         return Course::query()->where('active_status', true)->orderBy('course_name')->get();
     }
 
+    public function updatedRole(string $value): void
+    {
+        if ($value !== 'teacher') {
+            $this->teaching_courses = [];
+        }
+    }
+
     public function openCreate(): void
     {
         $this->resetForm();
@@ -104,7 +111,7 @@ new #[Title('Admin Users')] class extends Component {
             ],
             'phone_no' => ['nullable', 'string', 'max:50'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
-            'role' => ['required', Rule::in(['super_admin', 'teacher', 'sales'])],
+            'role' => ['required', Rule::in(['super_admin', 'admin', 'teacher', 'sales'])],
             'type' => ['nullable', Rule::in(['full_time', 'part_time', 'contract'])],
             'teaching_courses' => ['array'],
             'active_status' => ['boolean'],
@@ -118,7 +125,7 @@ new #[Title('Admin Users')] class extends Component {
             'phone_no' => $validated['phone_no'] ?: null,
             'role' => $validated['role'],
             'type' => $validated['type'] ?: null,
-            'teaching_courses' => $validated['teaching_courses'],
+            'teaching_courses' => $validated['role'] === 'teacher' ? $validated['teaching_courses'] : [],
             'active_status' => $validated['active_status'],
         ];
 
@@ -225,6 +232,7 @@ new #[Title('Admin Users')] class extends Component {
             <flux:select wire:model.live="roleFilter">
                 <option value="">{{ __('All Roles') }}</option>
                 <option value="super_admin">{{ __('Super Admin') }}</option>
+                <option value="admin">{{ __('Admin') }}</option>
                 <option value="teacher">{{ __('Teacher') }}</option>
                 <option value="sales">{{ __('Sales') }}</option>
             </flux:select>
@@ -266,6 +274,7 @@ new #[Title('Admin Users')] class extends Component {
                                 <span @class([
                                     'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
                                     'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $item->role === 'super_admin',
+                                    'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $item->role === 'admin',
                                     'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $item->role === 'teacher',
                                     'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $item->role === 'sales',
                                 ])>
@@ -347,8 +356,9 @@ new #[Title('Admin Users')] class extends Component {
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <flux:select wire:model="role" :label="__('Role')" required>
+                <flux:select wire:model.live="role" :label="__('Role')" required>
                     <option value="super_admin">{{ __('Super Admin') }}</option>
+                    <option value="admin">{{ __('Admin') }}</option>
                     <option value="teacher">{{ __('Teacher') }}</option>
                     <option value="sales">{{ __('Sales') }}</option>
                 </flux:select>
@@ -360,19 +370,33 @@ new #[Title('Admin Users')] class extends Component {
                 </flux:select>
             </div>
 
-            <div>
-                <flux:label>{{ __('Teaching Courses') }}</flux:label>
-                <div class="mt-2 grid max-h-36 gap-2 overflow-y-auto rounded-lg border border-zinc-200 p-3 sm:grid-cols-2 dark:border-zinc-700">
-                    @forelse ($this->availableCourses as $course)
-                        <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                            <input type="checkbox" value="{{ $course->course_name }}" wire:model="teaching_courses" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
-                            <span>{{ $course->course_name }}</span>
-                        </label>
-                    @empty
-                        <p class="col-span-2 text-xs text-zinc-500">{{ __('Create courses first to assign them to teachers.') }}</p>
-                    @endforelse
+            @if ($role === 'teacher')
+                <div>
+                    <flux:label>{{ __('Teaching Courses (by Category)') }}</flux:label>
+                    <div class="mt-2 max-h-52 space-y-3 overflow-y-auto rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                        @php
+                            $groupedCourses = $this->availableCourses->groupBy('category');
+                        @endphp
+                        @forelse ($groupedCourses as $category => $courses)
+                            <div>
+                                <p class="mb-1.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                                    {{ $category ?: __('General') }}
+                                </p>
+                                <div class="grid gap-2 sm:grid-cols-2">
+                                    @foreach ($courses as $course)
+                                        <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+                                            <input type="checkbox" value="{{ $course->course_name }}" wire:model="teaching_courses" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                            <span>{{ $course->course_name }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-xs text-zinc-500">{{ __('Create courses first to assign them to teachers.') }}</p>
+                        @endforelse
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <flux:checkbox wire:model="active_status" :label="__('Active Status')" />
 

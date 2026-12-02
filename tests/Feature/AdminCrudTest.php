@@ -180,4 +180,37 @@ class AdminCrudTest extends TestCase
             ->set('category', 'Kids')
             ->assertSeeHtml('<option value="Php">Php</option>');
     }
+
+    public function test_admin_users_supports_admin_role_and_shows_courses_only_for_teacher(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
+            'course_name' => 'Kids Phonics',
+            'time_period' => '4 Weeks',
+            'active_status' => true,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test('pages::admin.admin-users')
+            ->call('openCreate')
+            ->set('role', 'admin')
+            ->assertDontSee('Teaching Courses (by Category)')
+            ->set('role', 'teacher')
+            ->assertSee('Teaching Courses (by Category)')
+            ->assertSee('Kids Phonics')
+            ->set('role', 'admin')
+            ->set('name', 'Operations Admin')
+            ->set('email', 'opsadmin@alphics.test')
+            ->set('password', 'password123')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('admin_users', [
+            'email' => 'opsadmin@alphics.test',
+            'role' => 'admin',
+        ]);
+    }
 }
