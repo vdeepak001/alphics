@@ -106,7 +106,6 @@ class AdminCrudTest extends TestCase
             ->set('course_interested', 'IELTS Intensive')
             ->set('email_id', 'maya@example.com')
             ->set('lead_from', 'Whatsapp')
-            ->set('status', 'demo')
             ->call('save')
             ->assertHasNoErrors();
 
@@ -117,7 +116,21 @@ class AdminCrudTest extends TestCase
             'category' => 'Adults',
             'course_interested' => 'IELTS Intensive',
             'lead_from' => 'Whatsapp',
-            'status' => 'demo',
+            'status' => 'open',
+        ]);
+
+        $lead = Lead::where('lead_number', 'LD-0001')->firstOrFail();
+
+        Livewire::test('pages::admin.leads')
+            ->call('openEdit', $lead->lead_id)
+            ->assertSeeHtml('<option value="booked">Booked</option>')
+            ->set('status', 'booked')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('leads', [
+            'lead_id' => $lead->lead_id,
+            'status' => 'booked',
         ]);
 
         // Student CRUD

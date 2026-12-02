@@ -81,14 +81,12 @@ new #[Title('Leads')] class extends Component {
     {
         $counts = Lead::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all();
 
-        return [
-            'all' => array_sum($counts),
-            'open' => $counts['open'] ?? 0,
-            'demo' => $counts['demo'] ?? 0,
-            'later' => $counts['later'] ?? 0,
-            'moved' => $counts['moved'] ?? 0,
-            'drop' => $counts['drop'] ?? 0,
-        ];
+        $result = ['all' => array_sum($counts)];
+        foreach (array_keys(Lead::STATUSES) as $key) {
+            $result[$key] = $counts[$key] ?? 0;
+        }
+
+        return $result;
     }
 
     #[Computed]
@@ -160,6 +158,7 @@ new #[Title('Leads')] class extends Component {
             Lead::findOrFail($this->editingId)->update($validated);
             Flux::toast(variant: 'success', text: __('Lead updated.'));
         } else {
+            $validated['status'] = 'open';
             $validated['lead_number'] = $this->lead_number ?: ('LD-'.str_pad((string) (Lead::max('lead_id') + 1), 4, '0', STR_PAD_LEFT));
             Lead::create($validated);
             Flux::toast(variant: 'success', text: __('Lead created.'));
@@ -324,19 +323,15 @@ new #[Title('Leads')] class extends Component {
                             </td>
                             <td class="px-4 py-3">
                                 <span @class([
-                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize',
-                                    'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' =>
-                                        $lead->status === 'open',
-                                    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' =>
-                                        $lead->status === 'demo',
-                                    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' =>
-                                        $lead->status === 'later',
-                                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' =>
-                                        $lead->status === 'moved',
-                                    'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' =>
-                                        $lead->status === 'drop',
+                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
+                                    'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $lead->status === 'open',
+                                    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $lead->status === 'call_later',
+                                    'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $lead->status === 'not_interested',
+                                    'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' => $lead->status === 'block',
+                                    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $lead->status === 'demo',
+                                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $lead->status === 'booked',
                                 ])>
-                                    {{ $lead->status }}
+                                    {{ Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right">
@@ -433,9 +428,13 @@ new #[Title('Leads')] class extends Component {
                 </flux:select>
 
                 <flux:select wire:model="status" :label="__('Status')">
-                    @foreach (Lead::STATUSES as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
+                    @if ($editingId)
+                        @foreach (Lead::STATUSES as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    @else
+                        <option value="open">{{ __('Open') }}</option>
+                    @endif
                 </flux:select>
             </div>
 

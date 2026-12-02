@@ -23,10 +23,11 @@ class Lead extends Model
 {
     public const STATUSES = [
         'open' => 'Open',
+        'call_later' => 'Call Later',
+        'not_interested' => 'Not Interested',
+        'block' => 'Block',
         'demo' => 'Demo',
-        'later' => 'Later',
-        'moved' => 'Moved',
-        'drop' => 'Drop',
+        'booked' => 'Booked',
     ];
 
     public const LEAD_SOURCES = [
