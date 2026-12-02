@@ -127,17 +127,22 @@
                                 {{ $lead->student_school ? '• '.$lead->student_school : '' }}
                             </p>
                             </div>
-                            <span @class([
-                                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $lead->status === 'open',
-                                'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $lead->status === 'call_later',
-                                'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $lead->status === 'not_interested',
-                                'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' => $lead->status === 'block',
-                                'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $lead->status === 'demo',
-                                'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $lead->status === 'booked',
-                            ])>
-                                {{ \App\Models\Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
-                            </span>
+                            <div class="flex items-center gap-2.5">
+                                <span @class([
+                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                    'bg-sky-500 text-white shadow-xs' => $lead->status === 'open',
+                                    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $lead->status === 'call_later',
+                                    'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $lead->status === 'not_interested',
+                                    'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' => $lead->status === 'block',
+                                    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $lead->status === 'demo',
+                                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $lead->status === 'booked',
+                                ])>
+                                    {{ \App\Models\Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
+                                </span>
+                                <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                    {{ __('Update') }}
+                                </a>
+                            </div>
                         </div>
                     @empty
                         <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">

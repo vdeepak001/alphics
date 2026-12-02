@@ -45,6 +45,8 @@ new #[Title('Leads')] class extends Component {
     {
         if (request()->boolean('create')) {
             $this->openCreate();
+        } elseif (request()->integer('edit') > 0) {
+            $this->openEdit(request()->integer('edit'));
         }
     }
 
@@ -342,14 +344,45 @@ new #[Title('Leads')] class extends Component {
                             </td>
                             <td class="px-4 py-3">
                                 @if ($lead->lead_from)
-                                    <span
-                                        class="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $lead->lead_from }}</span>
+                                    <span @class([
+                                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                                        'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $lead->lead_from === 'Whatsapp',
+                                        'bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300' => $lead->lead_from === 'Instagram',
+                                        'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' => $lead->lead_from === 'Facebook',
+                                        'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $lead->lead_from === 'Website',
+                                        'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $lead->lead_from === 'Linkedin',
+                                    ])>
+                                        @if ($lead->lead_from === 'Whatsapp')
+                                            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.77-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.66-.15.27.1 1.7.8 1.99.95.29.15.48.22.55.34.07.12.07.7-.17 1.38z" />
+                                            </svg>
+                                        @elseif ($lead->lead_from === 'Instagram')
+                                            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                                                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                                                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                                            </svg>
+                                        @elseif ($lead->lead_from === 'Facebook')
+                                            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M13.5 9H16V6h-2.5C11.57 6 10 7.57 10 9.5V11H8v3h2v7h3v-7h2.5l.5-3H13V9.5c0-.28.22-.5.5-.5z" />
+                                            </svg>
+                                        @elseif ($lead->lead_from === 'Linkedin')
+                                            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                                            </svg>
+                                        @else
+                                            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                                                <path d="M2 12h20" />
+                                            </svg>
+                                        @endif
+                                        <span>{{ $lead->lead_from }}</span>
+                                    </span>
                                 @else
                                     <span class="text-zinc-400">—</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300">
-                                {{ $lead->course_interested ?: '—' }}</td>
                             <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300">
                                 <div>{{ $lead->course_interested ?: '—' }}</div>
                                 @if ($lead->category)
@@ -358,8 +391,8 @@ new #[Title('Leads')] class extends Component {
                             </td>
                             <td class="px-4 py-3">
                                 <span @class([
-                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                    'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $lead->status === 'open',
+                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                    'bg-sky-500 text-white shadow-xs' => $lead->status === 'open',
                                     'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $lead->status === 'call_later',
                                     'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $lead->status === 'not_interested',
                                     'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' => $lead->status === 'block',
@@ -381,7 +414,7 @@ new #[Title('Leads')] class extends Component {
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
                                     <flux:button size="sm" variant="ghost"
-                                        wire:click="openEdit({{ $lead->lead_id }})">{{ __('Edit') }}</flux:button>
+                                        wire:click="openEdit({{ $lead->lead_id }})">{{ __('Update') }}</flux:button>
                                     <flux:button size="sm" variant="danger"
                                         wire:click="confirmDelete({{ $lead->lead_id }})">{{ __('Delete') }}
                                     </flux:button>
