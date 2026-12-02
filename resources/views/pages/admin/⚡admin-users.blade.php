@@ -329,7 +329,7 @@ new #[Title('Admin Users')] class extends Component {
     </div>
 
     <!-- Create / Edit Modal -->
-    <flux:modal wire:model="showFormModal" class="max-w-lg">
+    <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
         <form wire:submit="save" class="space-y-4">
             <div>
                 <flux:heading size="lg">{{ $editingId ? __('Edit Admin User') : __('Add Admin User') }}</flux:heading>

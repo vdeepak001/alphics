@@ -260,7 +260,7 @@ new #[Title('Students')] class extends Component {
         @endif
     </div>
 
-    <flux:modal wire:model="showFormModal" class="max-w-lg">
+    <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
         <form wire:submit="save" class="space-y-4">
             <flux:heading size="lg">{{ $editingId ? __('Edit Student') : __('Add Student') }}</flux:heading>
 

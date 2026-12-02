@@ -134,27 +134,33 @@ new #[Title('Leads')] class extends Component {
     public function save(): void
     {
         $validated = $this->validate([
-            'lead_number' => ['required', 'string', 'max:100', Rule::unique('leads', 'lead_number')->ignore($this->editingId, 'lead_id')],
-            'lead_date' => ['required', 'date'],
-            'student_phone_no' => ['required', 'string', 'max:50'],
-            'student_name' => ['required', 'string', 'max:255'],
+            'lead_date' => ['nullable', 'date'],
+            'student_phone_no' => ['required', 'string', 'regex:/^[0-9+\-\s()]{7,20}$/'],
+            'student_name' => ['nullable', 'string', 'max:255'],
             'student_class' => ['nullable', 'string', 'max:100'],
             'student_school' => ['nullable', 'string', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'],
-            'category' => ['nullable', Rule::in(Course::CATEGORIES)],
+            'category' => ['nullable', 'string', 'max:100'],
             'course_interested' => ['nullable', 'string', 'max:255'],
-            'email_id' => ['nullable', 'email', 'max:255'],
-            'lead_from' => ['nullable', Rule::in(Lead::LEAD_SOURCES)],
-            'status' => ['required', Rule::in(array_keys(Lead::STATUSES))],
+            'email_id' => ['nullable', 'string', 'max:255'],
+            'lead_from' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'max:50'],
+        ], [
+            'student_phone_no.required' => __('Phone number is required.'),
+            'student_phone_no.regex' => __('Please enter a valid phone number (7 to 20 digits).'),
         ]);
 
+        $validated['lead_date'] = $validated['lead_date'] ?: now()->toDateString();
+        $validated['student_name'] = $validated['student_name'] ?? '';
         $validated['category'] = $validated['category'] ?: null;
         $validated['lead_from'] = $validated['lead_from'] ?: null;
+        $validated['status'] = $validated['status'] ?: 'open';
 
         if ($this->editingId) {
             Lead::findOrFail($this->editingId)->update($validated);
             Flux::toast(variant: 'success', text: __('Lead updated.'));
         } else {
+            $validated['lead_number'] = $this->lead_number ?: ('LD-'.str_pad((string) (Lead::max('lead_id') + 1), 4, '0', STR_PAD_LEFT));
             Lead::create($validated);
             Flux::toast(variant: 'success', text: __('Lead created.'));
         }
@@ -373,17 +379,17 @@ new #[Title('Leads')] class extends Component {
         @endif
     </div>
 
-    <flux:modal wire:model="showFormModal" class="max-w-lg">
+    <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
         <form wire:submit="save" class="space-y-4">
             <flux:heading size="lg">{{ $editingId ? __('Edit Lead') : __('Add Lead') }}</flux:heading>
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="lead_number" :label="__('Lead Number')" required />
-                <flux:input wire:model="lead_date" type="date" :label="__('Lead Date')" required />
+                <flux:input wire:model="lead_number" :label="__('Lead Number')" readonly class="bg-zinc-100/70 dark:bg-zinc-800/60" />
+                <flux:input wire:model="lead_date" type="date" :label="__('Lead Date')" />
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="student_name" :label="__('Student Name')" required />
+                <flux:input wire:model="student_name" :label="__('Student Name')" />
                 <flux:input wire:model="student_phone_no" :label="__('Student Phone No')" required />
             </div>
 
@@ -399,6 +405,22 @@ new #[Title('Leads')] class extends Component {
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
+                <flux:select wire:model.live="category" :label="__('Category')">
+                    <option value="">{{ __('All Categories') }}</option>
+                    @foreach (Course::CATEGORIES as $cat)
+                        <option value="{{ $cat }}">{{ $cat }}</option>
+                    @endforeach
+                </flux:select>
+
+                <flux:select wire:model="course_interested" :label="__('Course Interested')">
+                    <option value="">{{ $this->availableCourses->isNotEmpty() ? __('Select a course') : __('No course available') }}</option>
+                    @foreach ($this->availableCourses as $course)
+                        <option value="{{ $course->course_name }}">{{ $course->course_name }}</option>
+                    @endforeach
+                </flux:select>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
                 <flux:select wire:model="lead_from" :label="__('Lead From')">
                     <option value="">{{ __('Select lead source') }}</option>
                     @foreach (Lead::LEAD_SOURCES as $source)
@@ -406,23 +428,7 @@ new #[Title('Leads')] class extends Component {
                     @endforeach
                 </flux:select>
 
-                <flux:select wire:model.live="category" :label="__('Category')">
-                    <option value="">{{ __('All Categories') }}</option>
-                    @foreach (Course::CATEGORIES as $cat)
-                        <option value="{{ $cat }}">{{ $cat }}</option>
-                    @endforeach
-                </flux:select>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <flux:select wire:model="course_interested" :label="__('Course Interested')">
-                    <option value="">{{ $this->availableCourses->isNotEmpty() ? __('Select a course') : __('No course available') }}</option>
-                    @foreach ($this->availableCourses as $course)
-                        <option value="{{ $course->course_name }}">{{ $course->course_name }}</option>
-                    @endforeach
-                </flux:select>
-
-                <flux:select wire:model="status" :label="__('Status')" required>
+                <flux:select wire:model="status" :label="__('Status')">
                     @foreach (Lead::STATUSES as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
                     @endforeach
