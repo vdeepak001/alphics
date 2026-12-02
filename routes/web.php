@@ -15,7 +15,9 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('super_admin')
         ->name('admin-users.index');
     Route::livewire('courses', 'pages::admin.courses')->name('courses.index');
-    Route::livewire('leads', 'pages::admin.leads')->name('leads.index');
+    Route::livewire('leads', 'pages::admin.leads')
+        ->middleware('leads_access')
+        ->name('leads.index');
     Route::livewire('students', 'pages::admin.students')->name('students.index');
 });
 

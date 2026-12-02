@@ -258,4 +258,18 @@ class AdminCrudTest extends TestCase
             'role' => 'admin',
         ]);
     }
+
+    public function test_teacher_cannot_access_leads_while_sales_can(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $sales = User::factory()->create(['role' => 'sales']);
+
+        $this->actingAs($teacher)
+            ->get(route('leads.index'))
+            ->assertForbidden();
+
+        $this->actingAs($sales)
+            ->get(route('leads.index'))
+            ->assertOk();
+    }
 }

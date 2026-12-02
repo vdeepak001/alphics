@@ -25,16 +25,18 @@
                         </flux:sidebar.item>
                     @endif
 
-                    <flux:sidebar.item icon="book-open" :href="route('courses.index')" :current="request()->routeIs('courses.*')" wire:navigate>
-                        {{ __('Courses') }}
-                    </flux:sidebar.item>
-
-                    <flux:sidebar.item icon="funnel" :href="route('leads.index')" :current="request()->routeIs('leads.*')" wire:navigate>
-                        {{ __('Leads') }}
-                    </flux:sidebar.item>
+                    @if (auth()->user()?->canManageLeads())
+                        <flux:sidebar.item icon="funnel" :href="route('leads.index')" :current="request()->routeIs('leads.*')" wire:navigate>
+                            {{ __('Leads') }}
+                        </flux:sidebar.item>
+                    @endif
 
                     <flux:sidebar.item icon="academic-cap" :href="route('students.index')" :current="request()->routeIs('students.*')" wire:navigate>
                         {{ __('Students') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="book-open" :href="route('courses.index')" :current="request()->routeIs('courses.*')" wire:navigate>
+                        {{ __('Courses') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>

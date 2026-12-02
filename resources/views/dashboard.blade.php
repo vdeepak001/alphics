@@ -4,17 +4,23 @@
         $coursesCount = \App\Models\Course::count();
         $leadsCount = \App\Models\Lead::count();
         $studentsCount = \App\Models\Student::count();
+        $isTeacher = auth()->user()?->isTeacher() ?? false;
         $recentLeads = \App\Models\Lead::query()
-            ->whereIn('status', ['open', 'block', 'demo'])
+            ->whereIn('status', $isTeacher ? ['block', 'demo'] : ['open', 'block', 'demo'])
             ->orderByDesc('lead_id')
             ->limit(5)
             ->get();
+        $bookedLeads = $isTeacher
+            ? \App\Models\Lead::query()->where('status', 'booked')->orderByDesc('lead_id')->limit(5)->get()
+            : collect();
         $reminderDate = request()->string('reminder_date')->toString() ?: now()->toDateString();
-        $callLaterReminders = \App\Models\Lead::query()
-            ->where('status', 'call_later')
-            ->whereDate('call_later_date', $reminderDate)
-            ->orderByDesc('lead_id')
-            ->get();
+        $callLaterReminders = ! $isTeacher
+            ? \App\Models\Lead::query()
+                ->where('status', 'call_later')
+                ->whereDate('call_later_date', $reminderDate)
+                ->orderByDesc('lead_id')
+                ->get()
+            : collect();
     @endphp
 
     <div class="space-y-6">
@@ -44,9 +50,11 @@
                     <a href="{{ route('courses.index') }}" wire:navigate class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs transition hover:bg-white/20">
                         {{ __('+ Manage Courses') }}
                     </a>
-                    <a href="{{ route('leads.index', ['create' => 1]) }}" wire:navigate class="rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-zinc-950 shadow-sm transition hover:bg-zinc-200">
-                        {{ __('+ Add Leads') }}
-                    </a>
+                    @if (auth()->user()?->canManageLeads())
+                        <a href="{{ route('leads.index', ['create' => 1]) }}" wire:navigate class="rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-zinc-950 shadow-sm transition hover:bg-zinc-200">
+                            {{ __('+ Add Leads') }}
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -55,7 +63,8 @@
         <div @class([
             'grid gap-4 sm:grid-cols-2',
             'xl:grid-cols-4' => auth()->user()?->isSuperAdmin(),
-            'xl:grid-cols-3' => ! auth()->user()?->isSuperAdmin(),
+            'xl:grid-cols-3' => ! auth()->user()?->isSuperAdmin() && auth()->user()?->canManageLeads(),
+            'xl:grid-cols-2' => ! auth()->user()?->canManageLeads(),
         ])>
             @if (auth()->user()?->isSuperAdmin())
                 <a href="{{ route('admin-users.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-amber-500/50">
@@ -71,29 +80,19 @@
                 </a>
             @endif
 
-            <a href="{{ route('courses.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-indigo-500/50">
-                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 to-sky-500"></div>
-                <div class="flex items-center justify-between">
-                    <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Courses') }}</p>
-                    <span class="flex size-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
-                        <flux:icon name="book-open" class="size-4" />
-                    </span>
-                </div>
-                <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $coursesCount }}</p>
-                <p class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">{{ __('Active curriculum catalog') }}</p>
-            </a>
-
-            <a href="{{ route('leads.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-emerald-500/50">
-                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
-                <div class="flex items-center justify-between">
-                    <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Leads') }}</p>
-                    <span class="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-                        <flux:icon name="funnel" class="size-4" />
-                    </span>
-                </div>
-                <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $leadsCount }}</p>
-                <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">{{ __('Open, Demo & Moved pipeline') }}</p>
-            </a>
+            @if (auth()->user()?->canManageLeads())
+                <a href="{{ route('leads.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-emerald-500/50">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Leads') }}</p>
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                            <flux:icon name="funnel" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $leadsCount }}</p>
+                    <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">{{ __('Open, Demo & Moved pipeline') }}</p>
+                </a>
+            @endif
 
             <a href="{{ route('students.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-sky-500/50">
                 <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-500"></div>
@@ -106,35 +105,56 @@
                 <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $studentsCount }}</p>
                 <p class="mt-1 text-xs text-sky-600 dark:text-sky-400">{{ __('Enrolled & assigned to teachers') }}</p>
             </a>
+
+            <a href="{{ route('courses.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-indigo-500/50">
+                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 to-sky-500"></div>
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Courses') }}</p>
+                    <span class="flex size-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                        <flux:icon name="book-open" class="size-4" />
+                    </span>
+                </div>
+                <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $coursesCount }}</p>
+                <p class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">{{ __('Active curriculum catalog') }}</p>
+            </a>
         </div>
 
         <!-- Two-Column Insights -->
         <div class="grid gap-6 lg:grid-cols-12">
-            <!-- Recent Leads -->
+            <!-- Left Panel: Recent Leads (Open/Block/Demo for Sales/Admin, Block/Demo for Teacher) -->
             <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
                 <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                     <div>
-                        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Recent Leads') }}</h2>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Latest admissions inquiries across courses') }}</p>
+                        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+                            {{ $isTeacher ? __('Blocked & Demo Leads') : __('Recent Leads') }}
+                        </h2>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ $isTeacher ? __('Scheduled demo and blocked sessions') : __('Latest admissions inquiries across courses') }}
+                        </p>
                     </div>
-                    <a href="{{ route('leads.index') }}" wire:navigate class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                        {{ __('View all') }} &rarr;
-                    </a>
+                    @if (auth()->user()?->canManageLeads())
+                        <a href="{{ route('leads.index') }}" wire:navigate class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                            {{ __('View all') }} &rarr;
+                        </a>
+                    @endif
                 </div>
                 <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                     @forelse ($recentLeads as $lead)
-                        <div class="flex items-center justify-between px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                        <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
                             <div>
                                 <p class="font-medium text-zinc-900 dark:text-white">
-                                    {{ $lead->student_name }}
+                                    {{ $lead->student_name ?: $lead->student_phone_no }}
                                     <span class="ml-1 font-mono text-xs text-zinc-400">{{ $lead->lead_number }}</span>
                                 </p>
                                 <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                {{ $lead->course_interested ?: __('No course selected') }}
-                                &bull; {{ $lead->student_phone_no }}
-                                {{ $lead->student_class ? '• '.$lead->student_class : '' }}
-                                {{ $lead->student_school ? '• '.$lead->student_school : '' }}
-                            </p>
+                                    {{ $lead->course_interested ?: __('No course selected') }}
+                                    &bull; {{ $lead->student_phone_no }}
+                                    {{ $lead->student_class ? '• '.$lead->student_class : '' }}
+                                    {{ $lead->student_school ? '• '.$lead->student_school : '' }}
+                                    @if ($lead->status === 'block' && $lead->demo_datetime)
+                                        &bull; {{ __('Demo:') }} {{ $lead->demo_datetime->format('d M Y H:i') }}
+                                    @endif
+                                </p>
                             </div>
                             <div class="flex items-center gap-2.5">
                                 <span @class([
@@ -148,64 +168,101 @@
                                 ])>
                                     {{ \App\Models\Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
                                 </span>
-                                <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                    {{ __('Update') }}
-                                </a>
+                                @if (auth()->user()?->canManageLeads())
+                                    <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                        {{ __('Update') }}
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     @empty
                         <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ __('No leads yet. Create your first lead from the Leads section in the left sidebar.') }}
+                            {{ $isTeacher ? __('No blocked or demo leads yet.') : __('No leads yet. Create your first lead from the Leads section in the left sidebar.') }}
                         </div>
                     @endforelse
                 </div>
             </div>
 
-            <!-- Today's Reminders (Call Later) -->
-            <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
-                    <div>
-                        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
-                            {{ __("Today's Reminders") }}
-                            <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400">({{ \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y') }})</span>
-                        </h2>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Scheduled Call Later follow-ups') }}</p>
+            <!-- Right Panel: Booked (for Teacher) or Today's Reminders (for Sales/Admin) -->
+            @if ($isTeacher)
+                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        <div>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Booked') }}</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Confirmed student bookings') }}</p>
+                        </div>
                     </div>
-                    <form method="GET" action="{{ route('dashboard') }}">
-                        <input
-                            type="date"
-                            name="reminder_date"
-                            value="{{ $reminderDate }}"
-                            onchange="this.form.submit()"
-                            aria-label="{{ __('Select reminder date') }}"
-                            class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                        />
-                    </form>
-                </div>
-                <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
-                    @forelse ($callLaterReminders as $reminder)
-                        <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                            <div class="min-w-0">
-                                <p class="truncate font-medium text-zinc-900 dark:text-white">
-                                    {{ $reminder->student_name ?: $reminder->student_phone_no }}
-                                    <span class="ml-1 font-mono text-xs text-zinc-400">{{ $reminder->lead_number }}</span>
-                                </p>
-                                <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                    {{ $reminder->student_phone_no }}
-                                    {{ $reminder->call_later_comment ? '• '.$reminder->call_later_comment : '' }}
-                                </p>
+                    <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
+                        @forelse ($bookedLeads as $booked)
+                            <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                                <div class="min-w-0">
+                                    <p class="truncate font-medium text-zinc-900 dark:text-white">
+                                        {{ $booked->student_name ?: $booked->student_phone_no }}
+                                        <span class="ml-1 font-mono text-xs text-zinc-400">{{ $booked->lead_number }}</span>
+                                    </p>
+                                    <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                        {{ $booked->course_interested ?: __('No course selected') }}
+                                        &bull; {{ $booked->student_phone_no }}
+                                    </p>
+                                </div>
+                                <span class="inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                    {{ __('Booked') }}
+                                </span>
                             </div>
-                            <a href="{{ route('leads.index', ['edit' => $reminder->lead_id]) }}" wire:navigate class="shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                {{ __('Update') }}
-                            </a>
-                        </div>
-                    @empty
-                        <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ __('No Call Later reminders for :date.', ['date' => \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y')]) }}
-                        </div>
-                    @endforelse
+                        @empty
+                            <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                                {{ __('No booked leads yet.') }}
+                            </div>
+                        @endforelse
+                    </div>
                 </div>
-            </div>
+            @else
+                <!-- Today's Reminders (Call Later) -->
+                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        <div>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+                                {{ __("Today's Reminders") }}
+                                <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400">({{ \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y') }})</span>
+                            </h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Scheduled Call Later follow-ups') }}</p>
+                        </div>
+                        <form method="GET" action="{{ route('dashboard') }}">
+                            <input
+                                type="date"
+                                name="reminder_date"
+                                value="{{ $reminderDate }}"
+                                onchange="this.form.submit()"
+                                aria-label="{{ __('Select reminder date') }}"
+                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                            />
+                        </form>
+                    </div>
+                    <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
+                        @forelse ($callLaterReminders as $reminder)
+                            <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                                <div class="min-w-0">
+                                    <p class="truncate font-medium text-zinc-900 dark:text-white">
+                                        {{ $reminder->student_name ?: $reminder->student_phone_no }}
+                                        <span class="ml-1 font-mono text-xs text-zinc-400">{{ $reminder->lead_number }}</span>
+                                    </p>
+                                    <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                        {{ $reminder->student_phone_no }}
+                                        {{ $reminder->call_later_comment ? '• '.$reminder->call_later_comment : '' }}
+                                    </p>
+                                </div>
+                                <a href="{{ route('leads.index', ['edit' => $reminder->lead_id]) }}" wire:navigate class="shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                    {{ __('Update') }}
+                                </a>
+                            </div>
+                        @empty
+                            <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                                {{ __('No Call Later reminders for :date.', ['date' => \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y')]) }}
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 </x-layouts::app>

@@ -53,6 +53,16 @@ class User extends Authenticatable implements PasskeyUser
         return $this->role === 'super_admin';
     }
 
+    public function isTeacher(): bool
+    {
+        return $this->role === 'teacher';
+    }
+
+    public function canManageLeads(): bool
+    {
+        return ! $this->isTeacher();
+    }
+
     /**
      * Get the user's initials
      */

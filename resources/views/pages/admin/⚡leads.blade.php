@@ -43,6 +43,8 @@ new #[Title('Leads')] class extends Component {
 
     public function mount(): void
     {
+        abort_unless(auth()->user()?->canManageLeads(), 403);
+
         if (request()->boolean('create')) {
             $this->openCreate();
         } elseif (request()->integer('edit') > 0) {
