@@ -5,7 +5,12 @@
         $leadsCount = \App\Models\Lead::count();
         $studentsCount = \App\Models\Student::count();
         $recentLeads = \App\Models\Lead::query()->orderByDesc('lead_id')->limit(5)->get();
-        $activeCourses = \App\Models\Course::query()->where('active_status', true)->orderByDesc('course_id')->limit(5)->get();
+        $reminderDate = request()->string('reminder_date')->toString() ?: now()->toDateString();
+        $callLaterReminders = \App\Models\Lead::query()
+            ->where('status', 'call_later')
+            ->whereDate('call_later_date', $reminderDate)
+            ->orderByDesc('lead_id')
+            ->get();
     @endphp
 
     <div class="space-y-6">
@@ -152,29 +157,47 @@
                 </div>
             </div>
 
-            <!-- Active Courses & Quick Links -->
+            <!-- Today's Reminders (Call Later) -->
             <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-                <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                     <div>
-                        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Active Courses') }}</h2>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Live curriculum available for enrollment') }}</p>
+                        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+                            {{ __("Today's Reminders") }}
+                            <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400">({{ \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y') }})</span>
+                        </h2>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Scheduled Call Later follow-ups') }}</p>
                     </div>
-                    <a href="{{ route('courses.index') }}" wire:navigate class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                        {{ __('Manage') }} &rarr;
-                    </a>
+                    <form method="GET" action="{{ route('dashboard') }}">
+                        <input
+                            type="date"
+                            name="reminder_date"
+                            value="{{ $reminderDate }}"
+                            onchange="this.form.submit()"
+                            aria-label="{{ __('Select reminder date') }}"
+                            class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                        />
+                    </form>
                 </div>
                 <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
-                    @forelse ($activeCourses as $course)
-                        <div class="flex items-center justify-between px-6 py-3.5 text-sm">
-                            <div>
-                                <p class="font-medium text-zinc-900 dark:text-white">{{ $course->course_name }}</p>
-                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ $course->course_language }} &bull; {{ $course->time_period }}</p>
+                    @forelse ($callLaterReminders as $reminder)
+                        <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                            <div class="min-w-0">
+                                <p class="truncate font-medium text-zinc-900 dark:text-white">
+                                    {{ $reminder->student_name ?: $reminder->student_phone_no }}
+                                    <span class="ml-1 font-mono text-xs text-zinc-400">{{ $reminder->lead_number }}</span>
+                                </p>
+                                <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                    {{ $reminder->student_phone_no }}
+                                    {{ $reminder->call_later_comment ? '• '.$reminder->call_later_comment : '' }}
+                                </p>
                             </div>
-                            <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">{{ __('Active') }}</span>
+                            <a href="{{ route('leads.index', ['edit' => $reminder->lead_id]) }}" wire:navigate class="shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                {{ __('Update') }}
+                            </a>
                         </div>
                     @empty
                         <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ __('No active courses yet. Add your first course to assign teachers and enroll students.') }}
+                            {{ __('No Call Later reminders for :date.', ['date' => \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y')]) }}
                         </div>
                     @endforelse
                 </div>
