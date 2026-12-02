@@ -18,6 +18,13 @@ use Illuminate\Database\Eloquent\Model;
     'lead_from',
     'category',
     'status',
+    'call_later_comment',
+    'call_later_date',
+    'not_interested_reason',
+    'demo_datetime',
+    'class_days',
+    'class_from_time',
+    'class_to_time',
 ])]
 class Lead extends Model
 {
@@ -38,6 +45,16 @@ class Lead extends Model
         'Linkedin',
     ];
 
+    public const WEEKDAYS = [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+    ];
+
     protected $table = 'leads';
 
     protected $primaryKey = 'lead_id';
@@ -49,6 +66,9 @@ class Lead extends Model
     {
         return [
             'lead_date' => 'date',
+            'call_later_date' => 'date',
+            'demo_datetime' => 'datetime',
+            'class_days' => 'array',
         ];
     }
 }

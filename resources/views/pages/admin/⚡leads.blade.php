@@ -33,6 +33,13 @@ new #[Title('Leads')] class extends Component {
     public string $email_id = '';
     public string $lead_from = '';
     public string $status = 'open';
+    public string $call_later_comment = '';
+    public string $call_later_date = '';
+    public string $not_interested_reason = '';
+    public string $demo_datetime = '';
+    public array $class_days = [];
+    public string $class_from_time = '';
+    public string $class_to_time = '';
 
     public function mount(): void
     {
@@ -124,6 +131,13 @@ new #[Title('Leads')] class extends Component {
         $this->email_id = (string) ($lead->email_id ?? '');
         $this->lead_from = (string) ($lead->lead_from ?? '');
         $this->status = $lead->status;
+        $this->call_later_comment = (string) ($lead->call_later_comment ?? '');
+        $this->call_later_date = $lead->call_later_date?->toDateString() ?? '';
+        $this->not_interested_reason = (string) ($lead->not_interested_reason ?? '');
+        $this->demo_datetime = $lead->demo_datetime?->format('Y-m-d\TH:i') ?? '';
+        $this->class_days = $lead->class_days ?? [];
+        $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '';
+        $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '';
 
         $this->resetValidation();
         $this->showFormModal = true;
@@ -143,6 +157,13 @@ new #[Title('Leads')] class extends Component {
             'email_id' => ['nullable', 'string', 'max:255'],
             'lead_from' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'string', 'max:50'],
+            'call_later_comment' => ['nullable', 'string'],
+            'call_later_date' => ['nullable', 'date'],
+            'not_interested_reason' => ['nullable', 'string'],
+            'demo_datetime' => ['nullable', 'date'],
+            'class_days' => ['array'],
+            'class_from_time' => ['nullable', 'string', 'max:20'],
+            'class_to_time' => ['nullable', 'string', 'max:20'],
         ], [
             'student_phone_no.required' => __('Phone number is required.'),
             'student_phone_no.regex' => __('Please enter a valid phone number (7 to 20 digits).'),
@@ -153,6 +174,13 @@ new #[Title('Leads')] class extends Component {
         $validated['category'] = $validated['category'] ?: null;
         $validated['lead_from'] = $validated['lead_from'] ?: null;
         $validated['status'] = $validated['status'] ?: 'open';
+        $validated['call_later_comment'] = $validated['call_later_comment'] ?: null;
+        $validated['call_later_date'] = $validated['call_later_date'] ?: null;
+        $validated['not_interested_reason'] = $validated['not_interested_reason'] ?: null;
+        $validated['demo_datetime'] = $validated['demo_datetime'] ?: null;
+        $validated['class_days'] = $validated['class_days'] ?: null;
+        $validated['class_from_time'] = $validated['class_from_time'] ?: null;
+        $validated['class_to_time'] = $validated['class_to_time'] ?: null;
 
         if ($this->editingId) {
             Lead::findOrFail($this->editingId)->update($validated);
@@ -200,6 +228,13 @@ new #[Title('Leads')] class extends Component {
         $this->email_id = '';
         $this->lead_from = '';
         $this->status = 'open';
+        $this->call_later_comment = '';
+        $this->call_later_date = '';
+        $this->not_interested_reason = '';
+        $this->demo_datetime = '';
+        $this->class_days = [];
+        $this->class_from_time = '';
+        $this->class_to_time = '';
         $this->resetValidation();
     }
 }; ?>
@@ -333,6 +368,15 @@ new #[Title('Leads')] class extends Component {
                                 ])>
                                     {{ Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
                                 </span>
+                                @if ($lead->status === 'call_later' && $lead->call_later_date)
+                                    <div class="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                                        {{ __('Call:') }} {{ $lead->call_later_date->format('Y-m-d') }}
+                                    </div>
+                                @elseif ($lead->status === 'block' && $lead->demo_datetime)
+                                    <div class="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                                        {{ __('Demo:') }} {{ $lead->demo_datetime->format('Y-m-d H:i') }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
@@ -427,7 +471,7 @@ new #[Title('Leads')] class extends Component {
                     @endforeach
                 </flux:select>
 
-                <flux:select wire:model="status" :label="__('Status')">
+                <flux:select wire:model.live="status" :label="__('Status')">
                     @if ($editingId)
                         @foreach (Lead::STATUSES as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
@@ -437,6 +481,44 @@ new #[Title('Leads')] class extends Component {
                     @endif
                 </flux:select>
             </div>
+
+            @if ($editingId && $status === 'call_later')
+                <div class="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
+                    <p class="text-xs font-semibold tracking-wider text-amber-700 uppercase dark:text-amber-300">{{ __('Call Later Details') }}</p>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <flux:input wire:model="call_later_date" type="date" :label="__('Date to Call')" />
+                        <flux:textarea wire:model="call_later_comment" :label="__('Comment')" rows="2" placeholder="Add follow-up notes..." />
+                    </div>
+                </div>
+            @elseif ($editingId && $status === 'not_interested')
+                <div class="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+                    <p class="text-xs font-semibold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">{{ __('Not Interested Details') }}</p>
+                    <flux:textarea wire:model="not_interested_reason" :label="__('Reason for Not Interested')" rows="2" placeholder="Enter reason..." />
+                </div>
+            @elseif ($editingId && $status === 'block')
+                <div class="space-y-4 rounded-xl border border-rose-200 bg-rose-50/50 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
+                    <p class="text-xs font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">{{ __('Block / Demo & Class Schedule') }}</p>
+
+                    <flux:input wire:model="demo_datetime" type="datetime-local" :label="__('Date and Time of Demo')" />
+
+                    <div>
+                        <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            @foreach (Lead::WEEKDAYS as $day)
+                                <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                    <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span>{{ $day }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
+                        <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
+                    </div>
+                </div>
+            @endif
 
             <div class="flex justify-end gap-2 pt-2">
                 <flux:button variant="ghost" type="button" wire:click="$set('showFormModal', false)">

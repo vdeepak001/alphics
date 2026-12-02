@@ -124,14 +124,46 @@ class AdminCrudTest extends TestCase
         Livewire::test('pages::admin.leads')
             ->call('openEdit', $lead->lead_id)
             ->assertSeeHtml('<option value="booked">Booked</option>')
-            ->set('status', 'booked')
+            ->set('status', 'call_later')
+            ->set('call_later_comment', 'Parent requested callback')
+            ->set('call_later_date', '2026-12-10')
             ->call('save')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('leads', [
             'lead_id' => $lead->lead_id,
-            'status' => 'booked',
+            'status' => 'call_later',
+            'call_later_comment' => 'Parent requested callback',
         ]);
+
+        Livewire::test('pages::admin.leads')
+            ->call('openEdit', $lead->lead_id)
+            ->set('status', 'not_interested')
+            ->set('not_interested_reason', 'Schedule mismatch')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('leads', [
+            'lead_id' => $lead->lead_id,
+            'status' => 'not_interested',
+            'not_interested_reason' => 'Schedule mismatch',
+        ]);
+
+        Livewire::test('pages::admin.leads')
+            ->call('openEdit', $lead->lead_id)
+            ->set('status', 'block')
+            ->set('demo_datetime', '2026-12-12T15:30')
+            ->set('class_days', ['Monday', 'Wednesday'])
+            ->set('class_from_time', '16:00')
+            ->set('class_to_time', '17:00')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $lead->refresh();
+        $this->assertSame('block', $lead->status);
+        $this->assertSame(['Monday', 'Wednesday'], $lead->class_days);
+        $this->assertTrue(str_starts_with((string) $lead->class_from_time, '16:00'));
+        $this->assertTrue(str_starts_with((string) $lead->class_to_time, '17:00'));
 
         // Student CRUD
         Livewire::test('pages::admin.students')
