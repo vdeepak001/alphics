@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Model;
     'class_days',
     'class_from_time',
     'class_to_time',
+    'demo_teacher_name',
+    'demo_taken_at',
 ])]
 class Lead extends Model
 {
@@ -68,6 +70,7 @@ class Lead extends Model
             'lead_date' => 'date',
             'call_later_date' => 'date',
             'demo_datetime' => 'datetime',
+            'demo_taken_at' => 'datetime',
             'class_days' => 'array',
         ];
     }

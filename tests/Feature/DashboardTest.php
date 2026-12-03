@@ -51,9 +51,9 @@ class DashboardTest extends TestCase
             ->call('accept')
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas('leads', [
-            'lead_id' => $lead->lead_id,
-            'status' => 'booked',
-        ]);
+        $lead->refresh();
+        $this->assertSame('block', $lead->status);
+        $this->assertSame($teacher->name, $lead->demo_teacher_name);
+        $this->assertNotNull($lead->demo_taken_at);
     }
 }

@@ -21,6 +21,8 @@ new class extends Component {
     public array $class_days = [];
     public string $class_from_time = '';
     public string $class_to_time = '';
+    public string $demo_teacher_name = '';
+    public string $demo_taken_at_display = '';
 
     #[On('open-teacher-lead-modal')]
     public function open(int $leadId): void
@@ -42,6 +44,8 @@ new class extends Component {
         $this->class_days = $lead->class_days ?? [];
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '—';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '—';
+        $this->demo_teacher_name = (string) ($lead->demo_teacher_name ?? '');
+        $this->demo_taken_at_display = $lead->demo_taken_at?->format('d M Y, h:i A') ?? '';
 
         $this->showModal = true;
     }
@@ -51,10 +55,13 @@ new class extends Component {
         abort_unless(auth()->user()?->isTeacher() || auth()->user()?->isSuperAdmin(), 403);
 
         $lead = Lead::findOrFail($this->leadId);
-        $lead->update(['status' => 'booked']);
+        $lead->update([
+            'demo_teacher_name' => auth()->user()?->name,
+            'demo_taken_at' => now(),
+        ]);
 
         $this->showModal = false;
-        Flux::toast(variant: 'success', text: __('Confirmed! Lead moved to Booked.'));
+        Flux::toast(variant: 'success', text: __('Confirmed! You have accepted this demo.'));
         $this->redirect(route('dashboard'), navigate: true);
     }
 }; ?>
@@ -76,6 +83,13 @@ new class extends Component {
                     {{ Lead::STATUSES[$status] ?? str($status)->replace('_', ' ')->title() }}
                 </span>
             </div>
+
+            @if ($demo_teacher_name)
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    {{ __('Demo taken by :teacher', ['teacher' => $demo_teacher_name]) }}
+                    {{ $demo_taken_at_display ? '• '.$demo_taken_at_display : '' }}
+                </div>
+            @endif
 
             <!-- Read-only Lead Summary -->
             <div class="grid gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900/60">
@@ -135,7 +149,7 @@ new class extends Component {
 
             <div class="flex justify-end gap-2 pt-2">
                 <flux:button variant="ghost" type="button" wire:click="$set('showModal', false)">{{ __('Cancel') }}</flux:button>
-                @if ($status !== 'booked')
+                @if (! $demo_teacher_name)
                     <flux:button variant="primary" type="button" wire:click="accept">{{ __('Yes, I can take') }}</flux:button>
                 @endif
             </div>

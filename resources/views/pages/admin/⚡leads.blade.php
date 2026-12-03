@@ -412,6 +412,11 @@ new #[Title('Leads')] class extends Component {
                                         {{ __('Demo:') }} {{ $lead->demo_datetime->format('Y-m-d H:i') }}
                                     </div>
                                 @endif
+                                @if ($lead->demo_teacher_name)
+                                    <div class="mt-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                                        {{ __('Demo taken by:') }} {{ $lead->demo_teacher_name }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
