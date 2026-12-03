@@ -47,8 +47,8 @@ class DashboardTest extends TestCase
 
         Livewire::test('teacher-lead-updater')
             ->call('open', $lead->lead_id)
-            ->set('status', 'booked')
-            ->call('save')
+            ->assertSee('Yes, I can take')
+            ->call('accept')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('leads', [
