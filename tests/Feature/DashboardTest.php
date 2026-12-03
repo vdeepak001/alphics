@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Lead;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -23,5 +25,35 @@ class DashboardTest extends TestCase
 
         $response = $this->get(route('dashboard'));
         $response->assertOk();
+    }
+
+    public function test_teacher_can_update_blocked_or_demo_lead_from_dashboard(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $lead = Lead::create([
+            'lead_number' => 'LD-0002',
+            'lead_date' => '2026-12-03',
+            'student_phone_no' => '9841310733',
+            'student_name' => 'Palanivel',
+            'status' => 'block',
+        ]);
+
+        $this->actingAs($teacher);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Blocked & Demo Leads')
+            ->assertSee('Update');
+
+        Livewire::test('teacher-lead-updater')
+            ->call('open', $lead->lead_id)
+            ->set('status', 'booked')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('leads', [
+            'lead_id' => $lead->lead_id,
+            'status' => 'booked',
+        ]);
     }
 }

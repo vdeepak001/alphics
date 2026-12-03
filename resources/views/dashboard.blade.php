@@ -172,6 +172,10 @@
                                     <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
                                         {{ __('Update') }}
                                     </a>
+                                @elseif ($isTeacher)
+                                    <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $lead->lead_id }} })" class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                        {{ __('Update') }}
+                                    </button>
                                 @endif
                             </div>
                         </div>
@@ -205,9 +209,14 @@
                                         &bull; {{ $booked->student_phone_no }}
                                     </p>
                                 </div>
-                                <span class="inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                                    {{ __('Booked') }}
-                                </span>
+                                <div class="flex shrink-0 items-center gap-2.5">
+                                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                        {{ __('Booked') }}
+                                    </span>
+                                    <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                        {{ __('Update') }}
+                                    </button>
+                                </div>
                             </div>
                         @empty
                             <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
@@ -264,5 +273,9 @@
                 </div>
             @endif
         </div>
+
+        @if ($isTeacher)
+            <livewire:teacher-lead-updater />
+        @endif
     </div>
 </x-layouts::app>
