@@ -233,7 +233,7 @@ new #[Title('Lead Details')] class extends Component {
             </flux:select>
 
             @if ($status === 'booked')
-                <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5 dark:border-indigo-500/40 dark:bg-indigo-500/15">
+                <div class="rounded-xl border border-[#6cbde0] bg-[#8aceec] p-3 dark:border-sky-500/40 dark:bg-sky-500/20">
                     <flux:select wire:model="demo_teacher_name" :label="__('Assign Teacher')">
                         <option value="">{{ __('Select a teacher') }}</option>
                         @foreach ($this->availableTeachers as $teacher)
