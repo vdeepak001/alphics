@@ -445,7 +445,7 @@ new #[Title('Leads')] class extends Component {
                                 <div class="inline-flex items-center gap-1.5">
                                     @if ($lead->demo_completed_at)
                                         <flux:button size="sm" variant="primary"
-                                            :href="route('leads.show', $lead->lead_id)" wire:navigate>{{ __('Booked') }}</flux:button>
+                                            :href="route('leads.show', ['lead' => $lead->lead_id, 'status' => 'booked'])" wire:navigate>{{ __('Booked') }}</flux:button>
                                     @endif
                                     <flux:button size="sm" variant="ghost"
                                         wire:click="openEdit({{ $lead->lead_id }})">{{ __('Update') }}</flux:button>

@@ -193,7 +193,7 @@
                                 </span>
                                 @if (auth()->user()?->canManageLeads())
                                     @if ($lead->demo_completed_at)
-                                        <a href="{{ route('leads.show', $lead->lead_id) }}" wire:navigate class="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200">
+                                        <a href="{{ route('leads.show', ['lead' => $lead->lead_id, 'status' => 'booked']) }}" wire:navigate class="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200">
                                             {{ __('Booked') }}
                                         </a>
                                     @else
