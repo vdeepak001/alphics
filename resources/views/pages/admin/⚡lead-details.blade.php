@@ -50,9 +50,7 @@ new #[Title('Lead Details')] class extends Component {
         $this->contact_person = (string) ($record->contact_person ?? '');
         $this->category = (string) ($record->category ?? '');
         $this->course_interested = (string) ($record->course_interested ?? '');
-        $this->selected_courses = $this->course_interested !== ''
-            ? array_values(array_filter(array_map('trim', explode(',', $this->course_interested))))
-            : [];
+        $this->selected_courses = $this->course_interested !== '' ? array_values(array_filter(array_map('trim', explode(',', $this->course_interested)))) : [];
         $this->email_id = (string) ($record->email_id ?? '');
         $this->lead_from = (string) ($record->lead_from ?? '');
         $requestedStatus = request()->string('status')->toString();
@@ -79,7 +77,7 @@ new #[Title('Lead Details')] class extends Component {
     {
         return Course::query()
             ->where('active_status', true)
-            ->when($this->category !== '', fn ($q) => $q->where('category', $this->category))
+            ->when($this->category !== '', fn($q) => $q->where('category', $this->category))
             ->orderBy('course_name')
             ->get();
     }
@@ -87,11 +85,7 @@ new #[Title('Lead Details')] class extends Component {
     #[Computed]
     public function availableTeachers()
     {
-        return AdminUser::query()
-            ->where('role', 'teacher')
-            ->where('active_status', true)
-            ->orderBy('name')
-            ->get();
+        return AdminUser::query()->where('role', 'teacher')->where('active_status', true)->orderBy('name')->get();
     }
 
     public function save(): void
@@ -123,9 +117,7 @@ new #[Title('Lead Details')] class extends Component {
         $validated['student_name'] = $validated['student_name'] ?? '';
         $validated['category'] = $validated['category'] ?: null;
         if ($validated['status'] === 'booked') {
-            $validated['course_interested'] = ! empty($this->selected_courses)
-                ? implode(', ', $this->selected_courses)
-                : ($validated['course_interested'] ?: null);
+            $validated['course_interested'] = !empty($this->selected_courses) ? implode(', ', $this->selected_courses) : ($validated['course_interested'] ?: null);
         }
         unset($validated['selected_courses']);
         $validated['lead_from'] = $validated['lead_from'] ?: null;
@@ -146,22 +138,24 @@ new #[Title('Lead Details')] class extends Component {
 
 <div class="space-y-6">
     <!-- Header -->
-    <div class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
+    <div
+        class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
         <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <span
+                        class="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                         {{ __('Lead Details') }}
                     </span>
                     <span class="font-mono text-xs font-semibold text-zinc-500">
-                        {{ str_replace('LD-', 'AP', $lead_number) }}{{ $lead_date ? '-'.\Illuminate\Support\Carbon::parse($lead_date)->format('d/m/Y') : '' }}
+                        {{ str_replace('LD-', 'AP', $lead_number) }}{{ $lead_date ? '-' . \Illuminate\Support\Carbon::parse($lead_date)->format('d/m/Y') : '' }}
                     </span>
                 </div>
                 <flux:heading size="xl" class="mt-2">{{ $student_name ?: $student_phone_no }}</flux:heading>
                 <flux:text class="mt-1">
                     {{ $student_phone_no }}
-                    {{ $course_interested ? '• '.$course_interested : '' }}
+                    {{ $course_interested ? '• ' . $course_interested : '' }}
                     @if ($demo_teacher_name)
                         &bull;
                         <strong class="font-semibold text-zinc-900 dark:text-white">
@@ -180,7 +174,8 @@ new #[Title('Lead Details')] class extends Component {
         </div>
     </div>
 
-    <form wire:submit="save" class="space-y-6 rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
+    <form wire:submit="save"
+        class="space-y-6 rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <flux:input wire:model="student_name" :label="__('Student Name')" />
             <flux:field>
@@ -207,7 +202,9 @@ new #[Title('Lead Details')] class extends Component {
                 </flux:select>
 
                 <flux:select wire:model="course_interested" :label="__('Course Interested')">
-                    <option value="">{{ $this->availableCourses->isNotEmpty() ? __('Select a course') : __('No course available') }}</option>
+                    <option value="">
+                        {{ $this->availableCourses->isNotEmpty() ? __('Select a course') : __('No course available') }}
+                    </option>
                     @foreach ($this->availableCourses as $course)
                         <option value="{{ $course->course_name }}">{{ $course->course_name }}</option>
                     @endforeach
@@ -233,7 +230,8 @@ new #[Title('Lead Details')] class extends Component {
             </flux:select>
 
             @if ($status === 'booked')
-                <div class="rounded-xl border border-[#6cbde0] bg-[#8aceec] p-3 dark:border-sky-500/40 dark:bg-sky-500/20">
+                <div
+                    class="rounded-xl border border-[#6cbde0] bg-[#8aceec] p-3 dark:border-sky-500/40 dark:bg-sky-500/20">
                     <flux:select wire:model="demo_teacher_name" :label="__('Assign Teacher')">
                         <option value="">{{ __('Select a teacher') }}</option>
                         @foreach ($this->availableTeachers as $teacher)
@@ -245,20 +243,26 @@ new #[Title('Lead Details')] class extends Component {
         </div>
 
         @if ($status === 'call_later')
-            <div class="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-                <p class="text-xs font-semibold tracking-wider text-amber-700 uppercase dark:text-amber-300">{{ __('Call Later Details') }}</p>
+            <div
+                class="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
+                <p class="text-xs font-semibold tracking-wider text-amber-700 uppercase dark:text-amber-300">
+                    {{ __('Call Later Details') }}</p>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <flux:input wire:model="call_later_date" type="date" :label="__('Date to Call')" />
                     <flux:textarea wire:model="call_later_comment" :label="__('Comment')" rows="2" />
                 </div>
             </div>
         @elseif ($status === 'not_interested')
-            <div class="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
-                <p class="text-xs font-semibold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">{{ __('Not Interested Details') }}</p>
-                <flux:textarea wire:model="not_interested_reason" :label="__('Reason for Not Interested')" rows="2" />
+            <div
+                class="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+                <p class="text-xs font-semibold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
+                    {{ __('Not Interested Details') }}</p>
+                <flux:textarea wire:model="not_interested_reason" :label="__('Reason for Not Interested')"
+                    rows="2" />
             </div>
         @elseif (in_array($status, ['block', 'demo', 'booked']))
-            <div class="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+            <div
+                class="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 dark:border-indigo-500/30 dark:bg-indigo-500/10">
                 @if ($status === 'booked')
                     <p class="text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">
                         {{ __('Booked Course') }}
@@ -278,8 +282,10 @@ new #[Title('Lead Details')] class extends Component {
                             <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
                             <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 @foreach (Lead::WEEKDAYS as $day)
-                                    <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                                        <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                    <label
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                        <input type="checkbox" value="{{ $day }}" wire:model="class_days"
+                                            class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
                                         <span>{{ $day }}</span>
                                     </label>
                                 @endforeach
@@ -288,10 +294,13 @@ new #[Title('Lead Details')] class extends Component {
 
                         <div class="order-2 sm:order-3">
                             <flux:label>{{ __('Course Interested') }}</flux:label>
-                            <div class="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900">
+                            <div
+                                class="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900">
                                 @forelse ($this->availableCourses as $course)
                                     <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
-                                        <input type="checkbox" value="{{ $course->course_name }}" wire:model="selected_courses" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                        <input type="checkbox" value="{{ $course->course_name }}"
+                                            wire:model="selected_courses"
+                                            class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
                                         <span>{{ $course->course_name }}</span>
                                     </label>
                                 @empty
@@ -318,15 +327,18 @@ new #[Title('Lead Details')] class extends Component {
                             @endforeach
                         </flux:select>
 
-                        <flux:input wire:model="demo_datetime" type="datetime-local" :label="__('Date and Time of Demo')" />
+                        <flux:input wire:model="demo_datetime" type="datetime-local"
+                            :label="__('Date and Time of Demo')" />
                     </div>
 
                     <div>
                         <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
                         <div class="mt-2 flex flex-wrap gap-2">
                             @foreach (Lead::WEEKDAYS as $day)
-                                <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                                    <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                <label
+                                    class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                    <input type="checkbox" value="{{ $day }}" wire:model="class_days"
+                                        class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
                                     <span>{{ $day }}</span>
                                 </label>
                             @endforeach
