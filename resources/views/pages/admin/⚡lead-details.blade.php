@@ -176,22 +176,19 @@ new #[Title('Lead Details')] class extends Component {
     </div>
 
     <form wire:submit="save" class="space-y-6 rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <flux:input wire:model="student_name" :label="__('Student Name')" />
             <flux:field>
                 <flux:label>{{ __('Student Phone No') }} <span class="text-red-500">*</span></flux:label>
                 <flux:input wire:model="student_phone_no" required />
                 <flux:error name="student_phone_no" />
             </flux:field>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
             <flux:input wire:model="student_class" :label="__('Student Class')" />
-            <flux:input wire:model="student_school" :label="__('Student School')" />
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <flux:input wire:model="contact_person" :label="__('Contact Person')" />
+            <flux:input wire:model="student_school" :label="__('Student School')" />
             <flux:input wire:model="email_id" type="email" :label="__('Email ID')" />
         </div>
 
@@ -213,7 +210,10 @@ new #[Title('Lead Details')] class extends Component {
             </div>
         @endif
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div @class([
+            'grid gap-4 sm:grid-cols-2',
+            'lg:grid-cols-3' => $status === 'booked',
+        ])>
             <flux:select wire:model="lead_from" :label="__('Lead From')">
                 <option value="">{{ __('Select lead source') }}</option>
                 @foreach (Lead::LEAD_SOURCES as $source)
@@ -226,6 +226,15 @@ new #[Title('Lead Details')] class extends Component {
                     <option value="{{ $key }}">{{ $label }}</option>
                 @endforeach
             </flux:select>
+
+            @if ($status === 'booked')
+                <flux:select wire:model="demo_teacher_name" :label="__('Assign Teacher')">
+                    <option value="">{{ __('Select a teacher') }}</option>
+                    @foreach ($this->availableTeachers as $teacher)
+                        <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
+                    @endforeach
+                </flux:select>
+            @endif
         </div>
 
         @if ($status === 'call_later')
@@ -273,19 +282,10 @@ new #[Title('Lead Details')] class extends Component {
                             </div>
                         </div>
 
-                        <!-- Row 2: Assign Teacher & Class Timings -->
-                        <div class="grid gap-5 sm:grid-cols-2">
-                            <flux:select wire:model="demo_teacher_name" :label="__('Assign Teacher')">
-                                <option value="">{{ __('Select a teacher') }}</option>
-                                @foreach ($this->availableTeachers as $teacher)
-                                    <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
-                                @endforeach
-                            </flux:select>
-
-                            <div class="grid gap-4 sm:grid-cols-2">
-                                <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
-                                <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
-                            </div>
+                        <!-- Row 2: From Time & To Time -->
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
+                            <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
                         </div>
 
                         <!-- Row 3: Planned Days -->
