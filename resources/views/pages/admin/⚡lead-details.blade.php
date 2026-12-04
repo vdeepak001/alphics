@@ -288,6 +288,15 @@ new #[Title('Lead Details')] class extends Component {
                             <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
                             <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
                         </div>
+
+                        <div class="order-5 sm:col-span-2">
+                            <flux:select wire:model="demo_teacher_name" :label="__('Assign Teacher')">
+                                <option value="">{{ __('Select a teacher') }}</option>
+                                @foreach ($this->availableTeachers as $teacher)
+                                    <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
+                                @endforeach
+                            </flux:select>
+                        </div>
                     </div>
                 @else
                     <p class="text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">
