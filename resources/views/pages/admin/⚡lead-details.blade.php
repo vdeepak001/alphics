@@ -163,6 +163,9 @@ new #[Title('Lead Details')] class extends Component {
                     {{ $student_phone_no }}
                     {{ $course_interested ? '• '.$course_interested : '' }}
                     {{ $demo_teacher_name ? '• Demo by '.$demo_teacher_name : '' }}
+                    @if ($demo_teacher_name && $demo_taken_at_display)
+                        ({{ __('Accepted on :date', ['date' => $demo_taken_at_display]) }})
+                    @endif
                 </flux:text>
             </div>
 
@@ -171,15 +174,6 @@ new #[Title('Lead Details')] class extends Component {
             </flux:button>
         </div>
     </div>
-
-    @if ($demo_teacher_name)
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-            {{ __('Demo Teacher: :teacher', ['teacher' => $demo_teacher_name]) }}
-            @if ($demo_taken_at_display)
-                <span class="ml-2 text-xs opacity-80">({{ __('Accepted on :date', ['date' => $demo_taken_at_display]) }})</span>
-            @endif
-        </div>
-    @endif
 
     <form wire:submit="save" class="space-y-6 rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
         <div class="grid gap-4 sm:grid-cols-2">
