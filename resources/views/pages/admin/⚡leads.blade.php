@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AdminUser;
 use App\Models\Course;
 use App\Models\Lead;
 use Flux\Flux;
@@ -40,6 +41,8 @@ new #[Title('Leads')] class extends Component {
     public array $class_days = [];
     public string $class_from_time = '';
     public string $class_to_time = '';
+    public string $demo_teacher_name = '';
+    public string $demo_taken_at_display = '';
 
     public function mount(): void
     {
@@ -110,6 +113,16 @@ new #[Title('Leads')] class extends Component {
             ->get();
     }
 
+    #[Computed]
+    public function availableTeachers()
+    {
+        return AdminUser::query()
+            ->where('role', 'teacher')
+            ->where('active_status', true)
+            ->orderBy('name')
+            ->get();
+    }
+
     public function openCreate(): void
     {
         $this->resetForm();
@@ -142,6 +155,8 @@ new #[Title('Leads')] class extends Component {
         $this->class_days = $lead->class_days ?? [];
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '';
+        $this->demo_teacher_name = (string) ($lead->demo_teacher_name ?? '');
+        $this->demo_taken_at_display = $lead->demo_taken_at?->format('d M Y, h:i A') ?? '';
 
         $this->resetValidation();
         $this->showFormModal = true;
@@ -168,6 +183,7 @@ new #[Title('Leads')] class extends Component {
             'class_days' => ['array'],
             'class_from_time' => ['nullable', 'string', 'max:20'],
             'class_to_time' => ['nullable', 'string', 'max:20'],
+            'demo_teacher_name' => ['nullable', 'string', 'max:255'],
         ], [
             'student_phone_no.required' => __('Phone number is required.'),
             'student_phone_no.regex' => __('Please enter a valid phone number (7 to 20 digits).'),
@@ -185,6 +201,7 @@ new #[Title('Leads')] class extends Component {
         $validated['class_days'] = $validated['class_days'] ?: null;
         $validated['class_from_time'] = $validated['class_from_time'] ?: null;
         $validated['class_to_time'] = $validated['class_to_time'] ?: null;
+        $validated['demo_teacher_name'] = $validated['demo_teacher_name'] ?: null;
 
         if ($this->editingId) {
             Lead::findOrFail($this->editingId)->update($validated);
@@ -239,6 +256,8 @@ new #[Title('Leads')] class extends Component {
         $this->class_days = [];
         $this->class_from_time = '';
         $this->class_to_time = '';
+        $this->demo_teacher_name = '';
+        $this->demo_taken_at_display = '';
         $this->resetValidation();
     }
 }; ?>
@@ -420,6 +439,8 @@ new #[Title('Leads')] class extends Component {
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
+                                    <flux:button size="sm" variant="outline"
+                                        :href="route('leads.show', $lead->lead_id)" wire:navigate>{{ __('Details') }}</flux:button>
                                     <flux:button size="sm" variant="ghost"
                                         wire:click="openEdit({{ $lead->lead_id }})">{{ __('Update') }}</flux:button>
                                     <flux:button size="sm" variant="danger"
@@ -535,11 +556,25 @@ new #[Title('Leads')] class extends Component {
                     <p class="text-xs font-semibold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">{{ __('Not Interested Details') }}</p>
                     <flux:textarea wire:model="not_interested_reason" :label="__('Reason for Not Interested')" rows="2" placeholder="Enter reason..." />
                 </div>
-            @elseif ($editingId && $status === 'block')
-                <div class="space-y-4 rounded-xl border border-rose-200 bg-rose-50/50 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
-                    <p class="text-xs font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">{{ __('Block / Demo & Class Schedule') }}</p>
+            @elseif ($editingId && in_array($status, ['block', 'demo', 'booked']))
+                <div class="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">{{ __('Demo Teacher & Class Schedule') }}</p>
+                        @if ($demo_taken_at_display)
+                            <span class="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">{{ __('Accepted:') }} {{ $demo_taken_at_display }}</span>
+                        @endif
+                    </div>
 
-                    <flux:input wire:model="demo_datetime" type="datetime-local" :label="__('Date and Time of Demo')" />
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <flux:select wire:model="demo_teacher_name" :label="__('Demo Teacher')">
+                            <option value="">{{ __('Select a teacher') }}</option>
+                            @foreach ($this->availableTeachers as $teacher)
+                                <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
+                            @endforeach
+                        </flux:select>
+
+                        <flux:input wire:model="demo_datetime" type="datetime-local" :label="__('Date and Time of Demo')" />
+                    </div>
 
                     <div>
                         <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>

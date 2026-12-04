@@ -272,4 +272,49 @@ class AdminCrudTest extends TestCase
             ->get(route('leads.index'))
             ->assertOk();
     }
+
+    public function test_sales_can_view_lead_details_page_and_assign_teacher_when_booking(): void
+    {
+        $sales = User::factory()->create(['role' => 'sales']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        AdminUser::create([
+            'name' => 'Demo Teacher',
+            'email' => 'demoteacher@alphics.test',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'active_status' => true,
+        ]);
+        $lead = Lead::create([
+            'lead_number' => 'LD-0099',
+            'lead_date' => '2026-12-04',
+            'student_phone_no' => '9876543210',
+            'student_name' => 'Aarav',
+            'status' => 'demo',
+        ]);
+
+        $this->actingAs($teacher)
+            ->get(route('leads.show', $lead->lead_id))
+            ->assertForbidden();
+
+        $this->actingAs($sales)
+            ->get(route('leads.show', $lead->lead_id))
+            ->assertOk()
+            ->assertSee('LD-0099');
+
+        Livewire::actingAs($sales)
+            ->test('pages::admin.lead-details', ['lead' => $lead->lead_id])
+            ->set('status', 'booked')
+            ->set('demo_teacher_name', 'Demo Teacher')
+            ->set('demo_datetime', '2026-12-15T11:00')
+            ->set('class_days', ['Tuesday', 'Thursday'])
+            ->set('class_from_time', '17:00')
+            ->set('class_to_time', '18:00')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $lead->refresh();
+        $this->assertSame('booked', $lead->status);
+        $this->assertSame('Demo Teacher', $lead->demo_teacher_name);
+        $this->assertSame(['Tuesday', 'Thursday'], $lead->class_days);
+    }
 }
