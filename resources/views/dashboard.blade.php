@@ -192,9 +192,15 @@
                                     @endif
                                 </span>
                                 @if (auth()->user()?->canManageLeads())
-                                    <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                        {{ __('Update') }}
-                                    </a>
+                                    @if ($lead->demo_completed_at)
+                                        <a href="{{ route('leads.show', $lead->lead_id) }}" wire:navigate class="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200">
+                                            {{ __('Booked') }}
+                                        </a>
+                                    @else
+                                        <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                            {{ __('Update') }}
+                                        </a>
+                                    @endif
                                 @elseif ($isTeacher)
                                     <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $lead->lead_id }} })" class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
                                         {{ __('Update') }}
