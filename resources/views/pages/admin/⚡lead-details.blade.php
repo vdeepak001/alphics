@@ -257,16 +257,17 @@ new #[Title('Lead Details')] class extends Component {
                         {{ __('Booked Course') }}
                     </p>
 
-                    <!-- Row 1: Category + Planned Time for Class (Days) -->
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <flux:select wire:model.live="category" :label="__('Category')">
-                            <option value="">{{ __('All Categories') }}</option>
-                            @foreach (Course::CATEGORIES as $cat)
-                                <option value="{{ $cat }}">{{ $cat }}</option>
-                            @endforeach
-                        </flux:select>
+                        <div class="order-1">
+                            <flux:select wire:model.live="category" :label="__('Category')">
+                                <option value="">{{ __('All Categories') }}</option>
+                                @foreach (Course::CATEGORIES as $cat)
+                                    <option value="{{ $cat }}">{{ $cat }}</option>
+                                @endforeach
+                            </flux:select>
+                        </div>
 
-                        <div>
+                        <div class="order-3 sm:order-2">
                             <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
                             <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 @foreach (Lead::WEEKDAYS as $day)
@@ -277,11 +278,8 @@ new #[Title('Lead Details')] class extends Component {
                                 @endforeach
                             </div>
                         </div>
-                    </div>
 
-                    <!-- Row 2: Course Interested (multi-select) + From & To Time -->
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
+                        <div class="order-2 sm:order-3">
                             <flux:label>{{ __('Course Interested') }}</flux:label>
                             <div class="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900">
                                 @forelse ($this->availableCourses as $course)
@@ -295,7 +293,7 @@ new #[Title('Lead Details')] class extends Component {
                             </div>
                         </div>
 
-                        <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="order-4 grid gap-4 sm:grid-cols-2">
                             <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
                             <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
                         </div>
