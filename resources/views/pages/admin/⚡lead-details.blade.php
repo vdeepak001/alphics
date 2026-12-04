@@ -248,54 +248,57 @@ new #[Title('Lead Details')] class extends Component {
                         {{ __('Booked Course') }}
                     </p>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="order-1">
+                    <div class="space-y-5">
+                        <!-- Row 1: Category & Course Interested -->
+                        <div class="grid gap-5 sm:grid-cols-2">
                             <flux:select wire:model.live="category" :label="__('Category')">
                                 <option value="">{{ __('All Categories') }}</option>
                                 @foreach (Course::CATEGORIES as $cat)
                                     <option value="{{ $cat }}">{{ $cat }}</option>
                                 @endforeach
                             </flux:select>
-                        </div>
 
-                        <div class="order-3 sm:order-2">
-                            <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
-                            <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                @foreach (Lead::WEEKDAYS as $day)
-                                    <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                                        <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
-                                        <span>{{ $day }}</span>
-                                    </label>
-                                @endforeach
+                            <div>
+                                <flux:label>{{ __('Course Interested') }}</flux:label>
+                                <div class="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900">
+                                    @forelse ($this->availableCourses as $course)
+                                        <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
+                                            <input type="checkbox" value="{{ $course->course_name }}" wire:model="selected_courses" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                            <span>{{ $course->course_name }}</span>
+                                        </label>
+                                    @empty
+                                        <p class="text-xs text-zinc-500">{{ __('No course available') }}</p>
+                                    @endforelse
+                                </div>
                             </div>
                         </div>
 
-                        <div class="order-2 sm:order-3">
-                            <flux:label>{{ __('Course Interested') }}</flux:label>
-                            <div class="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900">
-                                @forelse ($this->availableCourses as $course)
-                                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
-                                        <input type="checkbox" value="{{ $course->course_name }}" wire:model="selected_courses" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
-                                        <span>{{ $course->course_name }}</span>
-                                    </label>
-                                @empty
-                                    <p class="text-xs text-zinc-500">{{ __('No course available') }}</p>
-                                @endforelse
-                            </div>
-                        </div>
-
-                        <div class="order-4 grid gap-4 sm:grid-cols-2">
-                            <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
-                            <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
-                        </div>
-
-                        <div class="order-5 sm:col-span-2">
+                        <!-- Row 2: Assign Teacher & Class Timings -->
+                        <div class="grid gap-5 sm:grid-cols-2">
                             <flux:select wire:model="demo_teacher_name" :label="__('Assign Teacher')">
                                 <option value="">{{ __('Select a teacher') }}</option>
                                 @foreach ($this->availableTeachers as $teacher)
                                     <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
                                 @endforeach
                             </flux:select>
+
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
+                                <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Planned Days -->
+                        <div>
+                            <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
+                            <div class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-7">
+                                @foreach (Lead::WEEKDAYS as $day)
+                                    <label class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium text-zinc-700 transition hover:border-indigo-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                        <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span>{{ $day }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                 @else
