@@ -154,7 +154,9 @@ new #[Title('Lead Details')] class extends Component {
                     <span class="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                         {{ __('Lead Details') }}
                     </span>
-                    <span class="font-mono text-xs font-semibold text-zinc-500">{{ $lead_number }}</span>
+                    <span class="font-mono text-xs font-semibold text-zinc-500">
+                        {{ $lead_number }}{{ $lead_date ? '/'.\Illuminate\Support\Carbon::parse($lead_date)->format('d/m/Y') : '' }}
+                    </span>
                 </div>
                 <flux:heading size="xl" class="mt-2">{{ $student_name ?: $student_phone_no }}</flux:heading>
                 <flux:text class="mt-1">
@@ -180,11 +182,6 @@ new #[Title('Lead Details')] class extends Component {
     @endif
 
     <form wire:submit="save" class="space-y-6 rounded-2xl border border-zinc-200/90 bg-white/95 p-6 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div class="grid gap-4 sm:grid-cols-2">
-            <flux:input wire:model="lead_number" :label="__('Lead Number')" readonly class="bg-zinc-100/70 dark:bg-zinc-800/60" />
-            <flux:input wire:model="lead_date" type="date" :label="__('Lead Date')" />
-        </div>
-
         <div class="grid gap-4 sm:grid-cols-2">
             <flux:input wire:model="student_name" :label="__('Student Name')" />
             <flux:field>
