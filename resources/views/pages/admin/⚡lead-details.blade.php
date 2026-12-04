@@ -268,7 +268,7 @@ new #[Title('Lead Details')] class extends Component {
 
                         <div>
                             <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
-                            <div class="mt-2 flex flex-wrap gap-2">
+                            <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 @foreach (Lead::WEEKDAYS as $day)
                                     <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
                                         <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
