@@ -257,6 +257,7 @@ new #[Title('Lead Details')] class extends Component {
                         {{ __('Booked Course') }}
                     </p>
 
+                    <!-- Row 1: Category + Planned Time for Class (Days) -->
                     <div class="grid gap-4 sm:grid-cols-2">
                         <flux:select wire:model.live="category" :label="__('Category')">
                             <option value="">{{ __('All Categories') }}</option>
@@ -265,6 +266,21 @@ new #[Title('Lead Details')] class extends Component {
                             @endforeach
                         </flux:select>
 
+                        <div>
+                            <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach (Lead::WEEKDAYS as $day)
+                                    <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                        <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span>{{ $day }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Course Interested (multi-select) + From & To Time -->
+                    <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <flux:label>{{ __('Course Interested') }}</flux:label>
                             <div class="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900">
@@ -277,6 +293,11 @@ new #[Title('Lead Details')] class extends Component {
                                     <p class="text-xs text-zinc-500">{{ __('No course available') }}</p>
                                 @endforelse
                             </div>
+                        </div>
+
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
+                            <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
                         </div>
                     </div>
                 @else
@@ -294,24 +315,24 @@ new #[Title('Lead Details')] class extends Component {
 
                         <flux:input wire:model="demo_datetime" type="datetime-local" :label="__('Date and Time of Demo')" />
                     </div>
-                @endif
 
-                <div>
-                    <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach (Lead::WEEKDAYS as $day)
-                            <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                                <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
-                                <span>{{ $day }}</span>
-                            </label>
-                        @endforeach
+                    <div>
+                        <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            @foreach (Lead::WEEKDAYS as $day)
+                                <label class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                    <input type="checkbox" value="{{ $day }}" wire:model="class_days" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span>{{ $day }}</span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
-                    <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
-                </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <flux:input wire:model="class_from_time" type="time" :label="__('From Time')" />
+                        <flux:input wire:model="class_to_time" type="time" :label="__('To Time')" />
+                    </div>
+                @endif
             </div>
         @endif
 
