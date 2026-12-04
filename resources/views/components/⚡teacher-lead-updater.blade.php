@@ -31,6 +31,11 @@ new class extends Component {
 
         $lead = Lead::findOrFail($leadId);
 
+        abort_if(
+            auth()->user()?->isTeacher() && $lead->demo_teacher_name && $lead->demo_teacher_name !== auth()->user()?->name,
+            403
+        );
+
         $this->leadId = $lead->lead_id;
         $this->lead_number = $lead->lead_number;
         $this->student_name = (string) ($lead->student_name ?: $lead->student_phone_no);
@@ -55,6 +60,12 @@ new class extends Component {
         abort_unless(auth()->user()?->isTeacher() || auth()->user()?->isSuperAdmin(), 403);
 
         $lead = Lead::findOrFail($this->leadId);
+
+        abort_if(
+            auth()->user()?->isTeacher() && $lead->demo_teacher_name && $lead->demo_teacher_name !== auth()->user()?->name,
+            403
+        );
+
         $lead->update([
             'demo_teacher_name' => auth()->user()?->name,
             'demo_taken_at' => now(),

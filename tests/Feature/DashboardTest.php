@@ -55,5 +55,23 @@ class DashboardTest extends TestCase
         $this->assertSame('block', $lead->status);
         $this->assertSame($teacher->name, $lead->demo_teacher_name);
         $this->assertNotNull($lead->demo_taken_at);
+
+        // Other teachers cannot see or open the claimed demo, while Sales still sees it
+        $otherTeacher = User::factory()->create(['role' => 'teacher', 'name' => 'Other Teacher']);
+        $this->actingAs($otherTeacher)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('LD-0002');
+
+        Livewire::actingAs($otherTeacher)
+            ->test('teacher-lead-updater')
+            ->call('open', $lead->lead_id)
+            ->assertForbidden();
+
+        $sales = User::factory()->create(['role' => 'sales']);
+        $this->actingAs($sales)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('LD-0002');
     }
 }

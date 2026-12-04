@@ -5,13 +5,28 @@
         $leadsCount = \App\Models\Lead::count();
         $studentsCount = \App\Models\Student::count();
         $isTeacher = auth()->user()?->isTeacher() ?? false;
+        $teacherName = auth()->user()?->name;
         $recentLeads = \App\Models\Lead::query()
             ->whereIn('status', $isTeacher ? ['block', 'demo'] : ['open', 'block', 'demo'])
+            ->when($isTeacher, function ($query) use ($teacherName) {
+                $query->where(function ($q) use ($teacherName) {
+                    $q->whereNull('demo_teacher_name')
+                        ->orWhere('demo_teacher_name', $teacherName);
+                });
+            })
             ->orderByDesc('lead_id')
             ->limit(5)
             ->get();
         $bookedLeads = $isTeacher
-            ? \App\Models\Lead::query()->where('status', 'booked')->orderByDesc('lead_id')->limit(5)->get()
+            ? \App\Models\Lead::query()
+                ->where('status', 'booked')
+                ->where(function ($q) use ($teacherName) {
+                    $q->whereNull('demo_teacher_name')
+                        ->orWhere('demo_teacher_name', $teacherName);
+                })
+                ->orderByDesc('lead_id')
+                ->limit(5)
+                ->get()
             : collect();
         $reminderDate = request()->string('reminder_date')->toString() ?: now()->toDateString();
         $callLaterReminders = ! $isTeacher
