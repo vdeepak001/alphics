@@ -297,6 +297,19 @@ class AdminCrudTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($sales)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertDontSee(route('leads.show', $lead->lead_id));
+
+        $lead->update(['demo_completed_at' => now()]);
+
+        $this->actingAs($sales)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertSee(route('leads.show', $lead->lead_id))
+            ->assertSee('Booked');
+
+        $this->actingAs($sales)
             ->get(route('leads.show', $lead->lead_id))
             ->assertOk()
             ->assertSee('LD-0099');

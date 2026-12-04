@@ -23,6 +23,7 @@ new class extends Component {
     public string $class_to_time = '';
     public string $demo_teacher_name = '';
     public string $demo_taken_at_display = '';
+    public string $demo_completed_at_display = '';
 
     #[On('open-teacher-lead-modal')]
     public function open(int $leadId): void
@@ -51,6 +52,7 @@ new class extends Component {
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '—';
         $this->demo_teacher_name = (string) ($lead->demo_teacher_name ?? '');
         $this->demo_taken_at_display = $lead->demo_taken_at?->format('d M Y, h:i A') ?? '';
+        $this->demo_completed_at_display = $lead->demo_completed_at?->format('d M Y, h:i A') ?? '';
 
         $this->showModal = true;
     }
@@ -75,6 +77,26 @@ new class extends Component {
         Flux::toast(variant: 'success', text: __('Confirmed! You have accepted this demo.'));
         $this->redirect(route('dashboard'), navigate: true);
     }
+
+    public function markDemoCompleted(): void
+    {
+        abort_unless(auth()->user()?->isTeacher() || auth()->user()?->isSuperAdmin(), 403);
+
+        $lead = Lead::findOrFail($this->leadId);
+
+        abort_if(
+            auth()->user()?->isTeacher() && $lead->demo_teacher_name && $lead->demo_teacher_name !== auth()->user()?->name,
+            403
+        );
+
+        $lead->update([
+            'demo_completed_at' => now(),
+        ]);
+
+        $this->showModal = false;
+        Flux::toast(variant: 'success', text: __('Demo marked as completed.'));
+        $this->redirect(route('dashboard'), navigate: true);
+    }
 }; ?>
 
 <div>
@@ -96,9 +118,16 @@ new class extends Component {
             </div>
 
             @if ($demo_teacher_name)
-                <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-                    {{ __('Demo taken by :teacher', ['teacher' => $demo_teacher_name]) }}
-                    {{ $demo_taken_at_display ? '• '.$demo_taken_at_display : '' }}
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <span>
+                        {{ __('Demo taken by :teacher', ['teacher' => $demo_teacher_name]) }}
+                        {{ $demo_taken_at_display ? '• '.$demo_taken_at_display : '' }}
+                    </span>
+                    @if ($demo_completed_at_display)
+                        <span class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                            {{ __('Demo Completed') }} &bull; {{ $demo_completed_at_display }}
+                        </span>
+                    @endif
                 </div>
             @endif
 
@@ -162,6 +191,8 @@ new class extends Component {
                 <flux:button variant="ghost" type="button" wire:click="$set('showModal', false)">{{ __('Cancel') }}</flux:button>
                 @if (! $demo_teacher_name)
                     <flux:button variant="primary" type="button" wire:click="accept">{{ __('Yes, I can take') }}</flux:button>
+                @elseif (! $demo_completed_at_display)
+                    <flux:button variant="primary" type="button" wire:click="markDemoCompleted">{{ __('Demo Completed') }}</flux:button>
                 @endif
             </div>
         </div>

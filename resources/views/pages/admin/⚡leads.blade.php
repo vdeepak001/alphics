@@ -436,11 +436,18 @@ new #[Title('Leads')] class extends Component {
                                         {{ __('Demo taken by:') }} {{ $lead->demo_teacher_name }}
                                     </div>
                                 @endif
+                                @if ($lead->demo_completed_at)
+                                    <div class="mt-1 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                        {{ __('Demo Completed') }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
-                                    <flux:button size="sm" variant="outline"
-                                        :href="route('leads.show', $lead->lead_id)" wire:navigate>{{ __('Details') }}</flux:button>
+                                    @if ($lead->demo_completed_at)
+                                        <flux:button size="sm" variant="primary"
+                                            :href="route('leads.show', $lead->lead_id)" wire:navigate>{{ __('Booked') }}</flux:button>
+                                    @endif
                                     <flux:button size="sm" variant="ghost"
                                         wire:click="openEdit({{ $lead->lead_id }})">{{ __('Update') }}</flux:button>
                                     <flux:button size="sm" variant="danger"

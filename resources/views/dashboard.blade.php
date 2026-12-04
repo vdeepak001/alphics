@@ -173,6 +173,9 @@
                                     @if ($lead->demo_teacher_name)
                                         &bull; <span class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Demo by:') }} {{ $lead->demo_teacher_name }}</span>
                                     @endif
+                                    @if ($lead->demo_completed_at)
+                                        &bull; <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Demo Completed') }}</span>
+                                    @endif
                                 </p>
                             </div>
                             <div class="flex items-center gap-2.5">

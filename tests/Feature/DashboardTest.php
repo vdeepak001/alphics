@@ -55,6 +55,18 @@ class DashboardTest extends TestCase
         $this->assertSame('block', $lead->status);
         $this->assertSame($teacher->name, $lead->demo_teacher_name);
         $this->assertNotNull($lead->demo_taken_at);
+        $this->assertNull($lead->demo_completed_at);
+
+        // Teacher can mark demo completed
+        Livewire::actingAs($teacher)
+            ->test('teacher-lead-updater')
+            ->call('open', $lead->lead_id)
+            ->assertSee('Demo Completed')
+            ->call('markDemoCompleted')
+            ->assertHasNoErrors();
+
+        $lead->refresh();
+        $this->assertNotNull($lead->demo_completed_at);
 
         // Other teachers cannot see or open the claimed demo, while Sales still sees it
         $otherTeacher = User::factory()->create(['role' => 'teacher', 'name' => 'Other Teacher']);
