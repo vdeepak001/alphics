@@ -20,6 +20,7 @@ new #[Title('Lead Details')] class extends Component {
     public string $contact_person = '';
     public string $category = '';
     public string $course_interested = '';
+    public array $selected_courses = [];
     public string $email_id = '';
     public string $lead_from = '';
     public string $status = 'open';
@@ -49,6 +50,9 @@ new #[Title('Lead Details')] class extends Component {
         $this->contact_person = (string) ($record->contact_person ?? '');
         $this->category = (string) ($record->category ?? '');
         $this->course_interested = (string) ($record->course_interested ?? '');
+        $this->selected_courses = $this->course_interested !== ''
+            ? array_values(array_filter(array_map('trim', explode(',', $this->course_interested))))
+            : [];
         $this->email_id = (string) ($record->email_id ?? '');
         $this->lead_from = (string) ($record->lead_from ?? '');
         $requestedStatus = request()->string('status')->toString();
@@ -67,6 +71,7 @@ new #[Title('Lead Details')] class extends Component {
     public function updatedCategory(): void
     {
         $this->course_interested = '';
+        $this->selected_courses = [];
     }
 
     #[Computed]
@@ -100,6 +105,7 @@ new #[Title('Lead Details')] class extends Component {
             'contact_person' => ['nullable', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:100'],
             'course_interested' => ['nullable', 'string', 'max:255'],
+            'selected_courses' => ['array'],
             'email_id' => ['nullable', 'string', 'max:255'],
             'lead_from' => ['nullable', 'string', 'max:100'],
             'status' => ['required', Rule::in(array_keys(Lead::STATUSES))],
@@ -116,6 +122,12 @@ new #[Title('Lead Details')] class extends Component {
         $validated['lead_date'] = $validated['lead_date'] ?: now()->toDateString();
         $validated['student_name'] = $validated['student_name'] ?? '';
         $validated['category'] = $validated['category'] ?: null;
+        if ($validated['status'] === 'booked') {
+            $validated['course_interested'] = ! empty($this->selected_courses)
+                ? implode(', ', $this->selected_courses)
+                : ($validated['course_interested'] ?: null);
+        }
+        unset($validated['selected_courses']);
         $validated['lead_from'] = $validated['lead_from'] ?: null;
         $validated['call_later_comment'] = $validated['call_later_comment'] ?: null;
         $validated['call_later_date'] = $validated['call_later_date'] ?: null;
@@ -240,11 +252,11 @@ new #[Title('Lead Details')] class extends Component {
             </div>
         @elseif (in_array($status, ['block', 'demo', 'booked']))
             <div class="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 dark:border-indigo-500/30 dark:bg-indigo-500/10">
-                <p class="text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">
-                    {{ $status === 'booked' ? __('Booked Course, Demo Teacher & Class Schedule') : __('Demo Teacher & Class Schedule') }}
-                </p>
-
                 @if ($status === 'booked')
+                    <p class="text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">
+                        {{ __('Booked Course') }}
+                    </p>
+
                     <div class="grid gap-4 sm:grid-cols-2">
                         <flux:select wire:model.live="category" :label="__('Category')">
                             <option value="">{{ __('All Categories') }}</option>
@@ -253,25 +265,36 @@ new #[Title('Lead Details')] class extends Component {
                             @endforeach
                         </flux:select>
 
-                        <flux:select wire:model="course_interested" :label="__('Course Interested')">
-                            <option value="">{{ $this->availableCourses->isNotEmpty() ? __('Select a course') : __('No course available') }}</option>
-                            @foreach ($this->availableCourses as $course)
-                                <option value="{{ $course->course_name }}">{{ $course->course_name }}</option>
+                        <div>
+                            <flux:label>{{ __('Course Interested') }}</flux:label>
+                            <div class="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900">
+                                @forelse ($this->availableCourses as $course)
+                                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
+                                        <input type="checkbox" value="{{ $course->course_name }}" wire:model="selected_courses" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span>{{ $course->course_name }}</span>
+                                    </label>
+                                @empty
+                                    <p class="text-xs text-zinc-500">{{ __('No course available') }}</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <p class="text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">
+                        {{ __('Demo Teacher & Class Schedule') }}
+                    </p>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <flux:select wire:model="demo_teacher_name" :label="__('Demo Teacher')">
+                            <option value="">{{ __('Select a teacher') }}</option>
+                            @foreach ($this->availableTeachers as $teacher)
+                                <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
                             @endforeach
                         </flux:select>
+
+                        <flux:input wire:model="demo_datetime" type="datetime-local" :label="__('Date and Time of Demo')" />
                     </div>
                 @endif
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <flux:select wire:model="demo_teacher_name" :label="__('Demo Teacher')">
-                        <option value="">{{ __('Select a teacher') }}</option>
-                        @foreach ($this->availableTeachers as $teacher)
-                            <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
-                        @endforeach
-                    </flux:select>
-
-                    <flux:input wire:model="demo_datetime" type="datetime-local" :label="__('Date and Time of Demo')" />
-                </div>
 
                 <div>
                     <flux:label>{{ __('Planned Time for Class (Days)') }}</flux:label>

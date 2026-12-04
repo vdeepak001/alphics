@@ -317,8 +317,7 @@ class AdminCrudTest extends TestCase
         Livewire::actingAs($sales)
             ->test('pages::admin.lead-details', ['lead' => $lead->lead_id])
             ->set('status', 'booked')
-            ->set('demo_teacher_name', 'Demo Teacher')
-            ->set('demo_datetime', '2026-12-15T11:00')
+            ->set('selected_courses', ['Kids Alphics', 'Spoken English'])
             ->set('class_days', ['Tuesday', 'Thursday'])
             ->set('class_from_time', '17:00')
             ->set('class_to_time', '18:00')
@@ -327,7 +326,7 @@ class AdminCrudTest extends TestCase
 
         $lead->refresh();
         $this->assertSame('booked', $lead->status);
-        $this->assertSame('Demo Teacher', $lead->demo_teacher_name);
+        $this->assertSame('Kids Alphics, Spoken English', $lead->course_interested);
         $this->assertSame(['Tuesday', 'Thursday'], $lead->class_days);
     }
 }
