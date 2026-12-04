@@ -127,7 +127,7 @@ new #[Title('Leads')] class extends Component {
     {
         $this->resetForm();
         $this->lead_date = now()->toDateString();
-        $this->lead_number = 'LD-' . str_pad((string) (Lead::max('lead_id') + 1), 4, '0', STR_PAD_LEFT);
+        $this->lead_number = 'AP' . str_pad((string) (Lead::max('lead_id') + 1), 4, '0', STR_PAD_LEFT);
         $this->showFormModal = true;
     }
 
@@ -208,7 +208,7 @@ new #[Title('Leads')] class extends Component {
             Flux::toast(variant: 'success', text: __('Lead updated.'));
         } else {
             $validated['status'] = 'open';
-            $validated['lead_number'] = $this->lead_number ?: ('LD-'.str_pad((string) (Lead::max('lead_id') + 1), 4, '0', STR_PAD_LEFT));
+            $validated['lead_number'] = $this->lead_number ?: ('AP'.str_pad((string) (Lead::max('lead_id') + 1), 4, '0', STR_PAD_LEFT));
             Lead::create($validated);
             Flux::toast(variant: 'success', text: __('Lead created.'));
         }

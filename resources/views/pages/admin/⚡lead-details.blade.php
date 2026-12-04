@@ -155,7 +155,7 @@ new #[Title('Lead Details')] class extends Component {
                         {{ __('Lead Details') }}
                     </span>
                     <span class="font-mono text-xs font-semibold text-zinc-500">
-                        {{ $lead_number }}{{ $lead_date ? '-'.\Illuminate\Support\Carbon::parse($lead_date)->format('d/m/Y') : '' }}
+                        {{ str_replace('LD-', 'AP', $lead_number) }}{{ $lead_date ? '-'.\Illuminate\Support\Carbon::parse($lead_date)->format('d/m/Y') : '' }}
                     </span>
                 </div>
                 <flux:heading size="xl" class="mt-2">{{ $student_name ?: $student_phone_no }}</flux:heading>
