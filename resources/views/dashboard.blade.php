@@ -32,7 +32,8 @@
         $callLaterReminders = ! $isTeacher
             ? \App\Models\Lead::query()
                 ->where('status', 'call_later')
-                ->whereDate('call_later_date', $reminderDate)
+                ->whereDate('call_later_date', '<=', $reminderDate)
+                ->orderByDesc('call_later_date')
                 ->orderByDesc('lead_id')
                 ->get()
             : collect();
@@ -272,6 +273,11 @@
                                     <p class="truncate font-medium text-zinc-900 dark:text-white">
                                         {{ $reminder->student_name ?: $reminder->student_phone_no }}
                                         <span class="ml-1 font-mono text-xs text-zinc-400">{{ $reminder->lead_number }}</span>
+                                        @if ($reminder->call_later_date && $reminder->call_later_date->toDateString() < $reminderDate)
+                                            <span class="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                                {{ $reminder->call_later_date->format('d M Y') }}
+                                            </span>
+                                        @endif
                                     </p>
                                     <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
                                         {{ $reminder->student_phone_no }}
