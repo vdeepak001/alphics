@@ -173,9 +173,6 @@
                                     @if ($lead->demo_teacher_name)
                                         &bull; <span class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Demo by:') }} {{ $lead->demo_teacher_name }}</span>
                                     @endif
-                                    @if ($lead->demo_completed_at)
-                                        &bull; <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Demo Completed') }}</span>
-                                    @endif
                                 </p>
                             </div>
                             <div class="flex items-center gap-2.5">
@@ -185,10 +182,14 @@
                                     'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $lead->status === 'call_later',
                                     'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $lead->status === 'not_interested',
                                     'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' => $lead->status === 'block',
-                                    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $lead->status === 'demo',
+                                    'bg-purple-600 text-white shadow-xs' => $lead->status === 'demo',
                                     'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $lead->status === 'booked',
                                 ])>
-                                    {{ \App\Models\Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
+                                    @if ($lead->status === 'demo' && $lead->demo_completed_at)
+                                        {{ __('Demo Completed') }}
+                                    @else
+                                        {{ \App\Models\Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
+                                    @endif
                                 </span>
                                 @if (auth()->user()?->canManageLeads())
                                     <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">

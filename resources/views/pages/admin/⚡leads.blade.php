@@ -417,10 +417,14 @@ new #[Title('Leads')] class extends Component {
                                     'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $lead->status === 'call_later',
                                     'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $lead->status === 'not_interested',
                                     'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' => $lead->status === 'block',
-                                    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $lead->status === 'demo',
+                                    'bg-purple-600 text-white shadow-xs' => $lead->status === 'demo',
                                     'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $lead->status === 'booked',
                                 ])>
-                                    {{ Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
+                                    @if ($lead->status === 'demo' && $lead->demo_completed_at)
+                                        {{ __('Demo Completed') }}
+                                    @else
+                                        {{ Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
+                                    @endif
                                 </span>
                                 @if ($lead->status === 'call_later' && $lead->call_later_date)
                                     <div class="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -434,11 +438,6 @@ new #[Title('Leads')] class extends Component {
                                 @if ($lead->demo_teacher_name)
                                     <div class="mt-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                                         {{ __('Demo taken by:') }} {{ $lead->demo_teacher_name }}
-                                    </div>
-                                @endif
-                                @if ($lead->demo_completed_at)
-                                    <div class="mt-1 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                                        {{ __('Demo Completed') }}
                                     </div>
                                 @endif
                             </td>
