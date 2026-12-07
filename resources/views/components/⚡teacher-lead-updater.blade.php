@@ -24,6 +24,7 @@ new class extends Component {
     public string $demo_teacher_name = '';
     public string $demo_taken_at_display = '';
     public string $demo_completed_at_display = '';
+    public string $booked_at_display = '';
 
     #[On('open-teacher-lead-modal')]
     public function open(int $leadId): void
@@ -53,6 +54,7 @@ new class extends Component {
         $this->demo_teacher_name = (string) ($lead->demo_teacher_name ?? '');
         $this->demo_taken_at_display = $lead->demo_taken_at?->format('d M Y, h:i A') ?? '';
         $this->demo_completed_at_display = $lead->demo_completed_at?->format('d M Y, h:i A') ?? '';
+        $this->booked_at_display = $lead->updated_at?->format('d M Y, h:i A') ?? '—';
 
         $this->showModal = true;
     }
@@ -157,11 +159,17 @@ new class extends Component {
 
             <!-- Read-only Demo & Class Schedule -->
             <div class="space-y-4 rounded-xl border border-rose-200 bg-rose-50/40 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
-                <p class="text-xs font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">{{ __('Demo & Planned Class Schedule') }}</p>
+                <p class="text-xs font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">
+                    {{ $status === 'booked' ? __('Booked and Class Scheduled') : __('Demo & Planned Class Schedule') }}
+                </p>
 
                 <div>
-                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Date and Time of Demo') }}</p>
-                    <p class="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-white">{{ $demo_datetime_display }}</p>
+                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        {{ $status === 'booked' ? __('Booked Date and Time') : __('Date and Time of Demo') }}
+                    </p>
+                    <p class="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-white">
+                        {{ $status === 'booked' ? $booked_at_display : $demo_datetime_display }}
+                    </p>
                 </div>
 
                 <div>
