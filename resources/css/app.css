@@ -98,6 +98,14 @@ html.alphics-split-theme [data-flux-sidebar] [data-flux-profile] {
     color: #e4e4e7 !important;
 }
 
+@media (max-width: 639px) {
+    dialog[data-flux-modal] {
+        width: calc(100vw - 3rem) !important;
+        max-width: calc(100vw - 3rem) !important;
+        margin-inline: auto !important;
+    }
+}
+
 html.alphics-split-theme [data-flux-main] {
     background-color: #ffffff !important;
 }
