@@ -99,7 +99,7 @@ html.alphics-split-theme [data-flux-sidebar] [data-flux-profile] {
 }
 
 @media (max-width: 639px) {
-    dialog[data-flux-modal] {
+    ui-modal[data-flux-modal] > dialog:not([data-flux-flyout]) {
         width: calc(100vw - 3rem) !important;
         max-width: calc(100vw - 3rem) !important;
         margin-inline: auto !important;
