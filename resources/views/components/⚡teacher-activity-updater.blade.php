@@ -21,6 +21,7 @@ new class extends Component {
     public string $student_name = '';
     public string $course_interested = '';
     public string $category = '';
+    public string $course_status = 'booked';
     public array $class_days = [];
     public string $class_from_time = '';
     public string $class_to_time = '';
@@ -58,6 +59,7 @@ new class extends Component {
         $this->student_name = (string) ($lead->student_name ?: $lead->student_phone_no);
         $this->course_interested = (string) ($lead->course_interested ?? '');
         $this->category = (string) ($lead->category ?? '');
+        $this->course_status = $assignment?->end_date ? 'course_completed' : 'booked';
         $this->class_days = $lead->class_days ?? [];
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '—';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '—';
@@ -104,6 +106,7 @@ new class extends Component {
         $this->student_name = (string) ($lead->student_name ?: $lead->student_phone_no);
         $this->course_interested = (string) ($lead->course_interested ?? '');
         $this->category = (string) ($lead->category ?? '');
+        $this->course_status = $assignment?->end_date ? 'course_completed' : 'booked';
 
         $this->showHistoryModal = true;
     }
@@ -281,31 +284,31 @@ new class extends Component {
     <!-- Separate Popup: Recent Recorded Activities -->
     <flux:modal wire:model="showHistoryModal" class="w-full max-w-2xl">
         <div class="space-y-4">
-            <div class="border-b border-zinc-200 pb-3 dark:border-zinc-800">
-                <flux:heading size="lg">
-                    {{ __('Recent Recorded Activities') }}
-                </flux:heading>
-                <flux:text class="mt-1">
-                    {{ $student_name }} - {{ $course_interested ?: '—' }}{{ $category ? ' ('.$category.')' : '' }}
-                    <span class="ml-1 font-mono text-xs text-zinc-400">({{ $lead_number }})</span>
-                </flux:text>
+            <div class="flex items-start justify-between gap-3 border-b border-zinc-200 pb-3 pr-8 dark:border-zinc-800">
+                <div>
+                    <flux:heading size="lg">
+                        {{ __('Recent Recorded Activities') }}
+                    </flux:heading>
+                    <flux:text class="mt-1">
+                        {{ $student_name }} - {{ $course_interested ?: '—' }}{{ $category ? ' ('.$category.')' : '' }}
+                        <span class="ml-1 font-mono text-xs text-zinc-400">({{ $lead_number }})</span>
+                    </flux:text>
+                </div>
+                <span @class([
+                    'inline-flex shrink-0 items-center rounded-lg px-3 py-1 text-xs font-semibold shadow-xs',
+                    'bg-emerald-600 text-white' => $course_status === 'course_completed',
+                    'bg-indigo-600 text-white' => $course_status !== 'course_completed',
+                ])>
+                    {{ \App\Models\Activity::STATUSES[$course_status] ?? __('Booked') }}
+                </span>
             </div>
 
             <div class="max-h-80 space-y-2 overflow-y-auto">
                 @forelse ($this->recentActivities as $act)
                     <div class="flex items-start justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 px-3.5 py-2.5 text-sm dark:border-zinc-800 dark:bg-zinc-900/60">
-                        <div class="min-w-0 space-y-1">
-                            <p class="text-zinc-800 dark:text-zinc-200">{{ $act->activity_details }}</p>
-                            <span @class([
-                                'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                                'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300' => $act->status === 'booked',
-                                'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $act->status === 'course_completed',
-                            ])>
-                                {{ Activity::STATUSES[$act->status] ?? ucfirst($act->status) }}
-                            </span>
-                        </div>
+                        <p class="min-w-0 text-zinc-800 dark:text-zinc-200">{{ $act->activity_details }}</p>
                         <span class="shrink-0 font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                            {{ $act->activity_date?->format('d/m/Y') }}
+                            {{ $act->activity_date?->format('d/m/Y') }}{{ $act->created_at ? ' • '.$act->created_at->format('h:i A') : '' }}
                         </span>
                     </div>
                 @empty
@@ -316,7 +319,7 @@ new class extends Component {
             </div>
 
             <div class="flex justify-end pt-2">
-                <flux:button variant="ghost" type="button" wire:click="$set('showHistoryModal', false)">{{ __('Close') }}</flux:button>
+                <flux:button variant="primary" type="button" wire:click="$set('showHistoryModal', false)">{{ __('Close') }}</flux:button>
             </div>
         </div>
     </flux:modal>
