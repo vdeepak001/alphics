@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Activity;
 use App\Models\AdminUser;
 use App\Models\Course;
 use App\Models\CourseAssigned;
@@ -423,5 +424,41 @@ class AdminCrudTest extends TestCase
         $assignment->refresh();
         $this->assertSame('2026-12-20', $assignment->end_date?->toDateString());
         $this->assertSame('Great progress in blending and reading.', $assignment->feedbacks);
+
+        // Teacher Activity Updater: record daily activity (booked) then complete course (course_completed)
+        Livewire::actingAs($teacher)
+            ->test('teacher-activity-updater')
+            ->call('open', $lead->lead_id)
+            ->assertSet('status', 'course_completed')
+            ->set('status', 'booked')
+            ->set('activity_date', '2026-12-07')
+            ->set('activity_details', 'Covered vowel blends and sight words.')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('activities', [
+            'student_id' => $student->student_id,
+            'course_assigned_id' => $assignment->course_assigned_id,
+            'activity_details' => 'Covered vowel blends and sight words.',
+            'status' => 'booked',
+        ]);
+
+        Livewire::actingAs($teacher)
+            ->test('teacher-activity-updater')
+            ->call('open', $lead->lead_id)
+            ->set('status', 'course_completed')
+            ->set('activity_date', '2026-12-22')
+            ->set('feedbacks', 'Completed all modules with distinction.')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $assignment->refresh();
+        $this->assertSame('2026-12-22', $assignment->end_date?->toDateString());
+        $this->assertSame('Completed all modules with distinction.', $assignment->feedbacks);
+        $this->assertDatabaseHas('activities', [
+            'student_id' => $student->student_id,
+            'status' => 'course_completed',
+            'activity_details' => 'Completed all modules with distinction.',
+        ]);
     }
 }

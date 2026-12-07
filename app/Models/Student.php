@@ -45,4 +45,9 @@ class Student extends Model
     {
         return $this->hasMany(CourseAssigned::class, 'student_id', 'student_id');
     }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class, 'student_id', 'student_id');
+    }
 }
