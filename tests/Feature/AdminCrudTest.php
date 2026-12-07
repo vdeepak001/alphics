@@ -425,13 +425,15 @@ class AdminCrudTest extends TestCase
         $this->assertSame('2026-12-20', $assignment->end_date?->toDateString());
         $this->assertSame('Great progress in blending and reading.', $assignment->feedbacks);
 
+        $today = now()->toDateString();
+
         // Teacher Activity Updater: record daily activity (booked) then complete course (course_completed)
         Livewire::actingAs($teacher)
             ->test('teacher-activity-updater')
             ->call('open', $lead->lead_id)
             ->assertSet('status', 'course_completed')
             ->set('status', 'booked')
-            ->set('activity_date', '2026-12-07')
+            ->set('activity_date', $today)
             ->set('activity_details', 'Covered vowel blends and sight words.')
             ->call('save')
             ->assertHasNoErrors();
@@ -447,13 +449,13 @@ class AdminCrudTest extends TestCase
             ->test('teacher-activity-updater')
             ->call('open', $lead->lead_id)
             ->set('status', 'course_completed')
-            ->set('activity_date', '2026-12-22')
+            ->set('activity_date', $today)
             ->set('feedbacks', 'Completed all modules with distinction.')
             ->call('save')
             ->assertHasNoErrors();
 
         $assignment->refresh();
-        $this->assertSame('2026-12-22', $assignment->end_date?->toDateString());
+        $this->assertSame($today, $assignment->end_date?->toDateString());
         $this->assertSame('Completed all modules with distinction.', $assignment->feedbacks);
         $this->assertDatabaseHas('activities', [
             'student_id' => $student->student_id,

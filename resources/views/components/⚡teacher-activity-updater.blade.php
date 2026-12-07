@@ -25,6 +25,8 @@ new class extends Component {
     public string $class_to_time = '';
 
     public string $activity_date = '';
+    public string $min_activity_date = '';
+    public string $max_activity_date = '';
     public string $status = 'booked';
     public string $activity_details = '';
     public string $feedbacks = '';
@@ -59,7 +61,14 @@ new class extends Component {
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '—';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '—';
 
-        $this->activity_date = now()->toDateString();
+        $today = now()->toDateString();
+        $bookingDate = $assignment?->start_date?->toDateString()
+            ?? $lead->updated_at?->toDateString()
+            ?? $today;
+
+        $this->min_activity_date = $bookingDate > $today ? $today : $bookingDate;
+        $this->max_activity_date = $today;
+        $this->activity_date = $today;
         $this->status = $assignment?->end_date ? 'course_completed' : 'booked';
         $this->activity_details = '';
         $this->feedbacks = (string) ($assignment?->feedbacks ?? '');
@@ -95,8 +104,13 @@ new class extends Component {
             403
         );
 
+        $maxDate = now()->toDateString();
+        $minDate = $this->min_activity_date && $this->min_activity_date <= $maxDate
+            ? $this->min_activity_date
+            : $maxDate;
+
         $rules = [
-            'activity_date' => ['required', 'date'],
+            'activity_date' => ['required', 'date', 'after_or_equal:'.$minDate, 'before_or_equal:'.$maxDate],
             'status' => ['required', Rule::in(array_keys(Activity::STATUSES))],
             'activity_details' => [$this->status === 'booked' ? 'required' : 'nullable', 'string', 'max:2000'],
             'feedbacks' => [$this->status === 'course_completed' ? 'required' : 'nullable', 'string', 'max:2000'],
@@ -189,7 +203,14 @@ new class extends Component {
 
             <!-- Activity Date & Status (Parallel) -->
             <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="activity_date" type="date" :label="__('Activity Date')" required />
+                <flux:input
+                    wire:model="activity_date"
+                    type="date"
+                    :min="$min_activity_date"
+                    :max="$max_activity_date"
+                    :label="__('Activity Date')"
+                    required
+                />
 
                 <flux:select wire:model.live="status" :label="__('Status')" required>
                     @foreach (Activity::STATUSES as $key => $label)
