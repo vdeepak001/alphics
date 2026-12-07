@@ -8,6 +8,7 @@ use Flux\Flux;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -16,6 +17,7 @@ new #[Title('Students')] class extends Component {
 
     public string $search = '';
     public string $categoryFilter = '';
+    #[Url(as: 'status')]
     public string $statusFilter = '';
 
     public bool $showFormModal = false;

@@ -17,16 +17,17 @@
             ->orderByDesc('lead_id')
             ->limit(5)
             ->get();
-        $bookedLeads = $isTeacher
+        $bookedLeadsQuery = $isTeacher
             ? \App\Models\Lead::query()
                 ->where('status', 'booked')
                 ->where(function ($q) use ($teacherName) {
                     $q->whereNull('demo_teacher_name')
                         ->orWhere('demo_teacher_name', $teacherName);
                 })
-                ->orderByDesc('lead_id')
-                ->limit(5)
-                ->get()
+            : null;
+        $activeStudentsCount = $bookedLeadsQuery ? (clone $bookedLeadsQuery)->count() : 0;
+        $bookedLeads = $bookedLeadsQuery
+            ? $bookedLeadsQuery->orderByDesc('lead_id')->limit(5)->get()
             : collect();
         $reminderDate = request()->string('reminder_date')->toString() ?: now()->toDateString();
         $callLaterReminders = ! $isTeacher
@@ -226,6 +227,10 @@
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Active Students') }}</h2>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Currently studying students') }}</p>
                         </div>
+                        <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                            <span>{{ $activeStudentsCount }}</span>
+                            <span>&rarr;</span>
+                        </a>
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                         @forelse ($bookedLeads as $booked)
