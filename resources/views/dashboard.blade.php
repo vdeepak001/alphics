@@ -238,7 +238,10 @@
                                         &bull; {{ $booked->student_phone_no }}
                                     </p>
                                 </div>
-                                <div class="flex shrink-0 items-center gap-2.5">
+                                <div class="flex shrink-0 items-center gap-2">
+                                    <button type="button" onclick="Livewire.dispatch('open-teacher-activity-history-modal', { leadId: {{ $booked->lead_id }} })" title="{{ __('Recent Activities') }}" aria-label="{{ __('Recent Activities') }}" class="cursor-pointer inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
+                                        <flux:icon name="clock" class="size-4" />
+                                    </button>
                                     <button type="button" onclick="Livewire.dispatch('open-teacher-activity-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-200 dark:bg-orange-500/15 dark:text-orange-300">
                                         {{ __('Update Activity') }}
                                     </button>
