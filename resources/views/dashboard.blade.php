@@ -227,9 +227,8 @@
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Active Students') }}</h2>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Currently studying students') }}</p>
                         </div>
-                        <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                            <span>{{ $activeStudentsCount }}</span>
-                            <span>&rarr;</span>
+                        <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate class="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[20px] leading-none font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
+                            {{ $activeStudentsCount }}
                         </a>
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
