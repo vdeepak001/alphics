@@ -35,10 +35,6 @@
                         {{ __('Students') }}
                     </flux:sidebar.item>
 
-                    <flux:sidebar.item icon="clipboard-document-check" :href="route('teacher-panel.index')" :current="request()->routeIs('teacher-panel.*')" wire:navigate>
-                        {{ __('Teacher Panel') }}
-                    </flux:sidebar.item>
-
                     <flux:sidebar.item icon="book-open" :href="route('courses.index')" :current="request()->routeIs('courses.*')" wire:navigate>
                         {{ __('Courses') }}
                     </flux:sidebar.item>

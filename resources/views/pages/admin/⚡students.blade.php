@@ -15,6 +15,7 @@ new #[Title('Students')] class extends Component {
     use WithPagination;
 
     public string $search = '';
+    public string $categoryFilter = '';
 
     public bool $showFormModal = false;
     public bool $showDeleteModal = false;
@@ -39,6 +40,11 @@ new #[Title('Students')] class extends Component {
         $this->resetPage();
     }
 
+    public function updatedCategoryFilter(): void
+    {
+        $this->resetPage();
+    }
+
     #[Computed]
     public function students()
     {
@@ -53,6 +59,20 @@ new #[Title('Students')] class extends Component {
                         ->orWhere('contact_person', 'like', "%{$this->search}%")
                         ->orWhere('course_studying', 'like', "%{$this->search}%")
                         ->orWhere('teacher_assigned', 'like', "%{$this->search}%");
+                });
+            })
+            ->when($this->categoryFilter !== '', function ($query) {
+                $courseNames = Course::query()
+                    ->where('category', $this->categoryFilter)
+                    ->pluck('course_name')
+                    ->all();
+
+                $query->where(function ($q) use ($courseNames) {
+                    foreach ($courseNames as $courseName) {
+                        $q->orWhere('course_studying', 'like', "%{$courseName}%");
+                    }
+
+                    $q->orWhereHas('courseAssignments.course', fn ($cq) => $cq->where('category', $this->categoryFilter));
                 });
             })
             ->orderByDesc('student_id')
@@ -221,8 +241,18 @@ new #[Title('Students')] class extends Component {
         </div>
     </div>
 
-    <div class="rounded-2xl border border-zinc-200/90 bg-white/95 p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search by student #, name, phone, class, school, course, or teacher...')" />
+    <div class="flex flex-col gap-3 rounded-2xl border border-zinc-200/90 bg-white/95 p-4 shadow-sm sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="flex-1">
+            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search by student #, name, phone, class, school, course, or teacher...')" />
+        </div>
+        <div class="w-full sm:w-48">
+            <flux:select wire:model.live="categoryFilter">
+                <option value="">{{ __('All Categories') }}</option>
+                @foreach (Course::CATEGORIES as $cat)
+                    <option value="{{ $cat }}">{{ $cat }}</option>
+                @endforeach
+            </flux:select>
+        </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
