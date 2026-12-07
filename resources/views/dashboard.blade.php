@@ -239,9 +239,9 @@
                                     </p>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-2.5">
-                                    <a href="{{ route('teacher-panel.index') }}" wire:navigate class="inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-200 dark:bg-orange-500/15 dark:text-orange-300">
+                                    <button type="button" onclick="Livewire.dispatch('open-teacher-activity-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-200 dark:bg-orange-500/15 dark:text-orange-300">
                                         {{ __('Update Activity') }}
-                                    </a>
+                                    </button>
                                     <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs transition hover:bg-emerald-700">
                                         {{ __('Booking details') }}
                                     </button>
@@ -310,6 +310,7 @@
 
         @if ($isTeacher)
             <livewire:teacher-lead-updater />
+            <livewire:teacher-activity-updater />
         @endif
     </div>
 </x-layouts::app>
