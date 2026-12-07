@@ -243,7 +243,7 @@
                                         {{ __('Booked') }}
                                     </span>
                                     <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                        {{ __('Update') }}
+                                        {{ __('Booking details') }}
                                     </button>
                                 </div>
                             </div>
