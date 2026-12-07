@@ -156,7 +156,7 @@ new #[Title('Leads')] class extends Component {
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '';
         $this->demo_teacher_name = (string) ($lead->demo_teacher_name ?? '');
-        $this->demo_taken_at_display = $lead->demo_taken_at?->format('d M Y, h:i A') ?? '';
+        $this->demo_taken_at_display = $lead->demo_taken_at?->format('d/m/Y, h:i A') ?? '';
 
         $this->resetValidation();
         $this->showFormModal = true;
@@ -351,7 +351,7 @@ new #[Title('Leads')] class extends Component {
                                 <div class="font-mono text-xs font-medium text-zinc-900 dark:text-white">
                                     {{ $lead->lead_number }}</div>
                                 <div class="text-xs text-zinc-500 dark:text-zinc-400">
-                                    {{ $lead->lead_date?->format('Y-m-d') }}</div>
+                                    {{ $lead->lead_date?->format('d/m/Y') }}</div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="font-medium text-zinc-900 dark:text-white">{{ $lead->student_name }}</div>
@@ -430,11 +430,11 @@ new #[Title('Leads')] class extends Component {
                                 </span>
                                 @if ($lead->status === 'call_later' && $lead->call_later_date)
                                     <div class="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                                        {{ __('Call:') }} {{ $lead->call_later_date->format('Y-m-d') }}
+                                        {{ __('Call:') }} {{ $lead->call_later_date->format('d/m/Y') }}
                                     </div>
                                 @elseif ($lead->status === 'block' && $lead->demo_datetime)
                                     <div class="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                                        {{ __('Demo:') }} {{ $lead->demo_datetime->format('Y-m-d H:i') }}
+                                        {{ __('Demo:') }} {{ $lead->demo_datetime->format('d/m/Y h:i A') }}
                                     </div>
                                 @endif
                                 @if ($lead->demo_teacher_name)

@@ -64,7 +64,7 @@
                 </div>
 
                 <div class="flex flex-wrap gap-2.5">
-                    @if (! $isTeacher)
+                    @if (auth()->user()?->isSuperAdmin())
                         <a href="{{ route('courses.index') }}" wire:navigate class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs transition hover:bg-white/20">
                             {{ __('+ Manage Courses') }}
                         </a>
@@ -171,7 +171,7 @@
                                     {{ $lead->student_class ? '• '.$lead->student_class : '' }}
                                     {{ $lead->student_school ? '• '.$lead->student_school : '' }}
                                     @if ($lead->status === 'block' && $lead->demo_datetime)
-                                        &bull; {{ __('Demo:') }} {{ $lead->demo_datetime->format('d M Y H:i') }}
+                                        &bull; {{ __('Demo:') }} {{ $lead->demo_datetime->format('d/m/Y h:i A') }}
                                     @endif
                                     @if ($lead->demo_teacher_name)
                                         &bull; <span class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Demo by:') }} {{ $lead->demo_teacher_name }}</span>
@@ -270,7 +270,7 @@
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
                                 {{ __("Today's Reminders") }}
-                                <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400">({{ \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y') }})</span>
+                                <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400">({{ \Illuminate\Support\Carbon::parse($reminderDate)->format('d/m/Y') }})</span>
                             </h2>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Scheduled Call Later follow-ups') }}</p>
                         </div>
@@ -294,7 +294,7 @@
                                         <span class="ml-1 font-mono text-xs text-zinc-400">{{ $reminder->lead_number }}</span>
                                         @if ($reminder->call_later_date && $reminder->call_later_date->toDateString() < $reminderDate)
                                             <span class="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                                                {{ $reminder->call_later_date->format('d M Y') }}
+                                                {{ $reminder->call_later_date->format('d/m/Y') }}
                                             </span>
                                         @endif
                                     </p>
@@ -309,7 +309,7 @@
                             </div>
                         @empty
                             <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                                {{ __('No Call Later reminders for :date.', ['date' => \Illuminate\Support\Carbon::parse($reminderDate)->format('d M Y')]) }}
+                                {{ __('No Call Later reminders for :date.', ['date' => \Illuminate\Support\Carbon::parse($reminderDate)->format('d/m/Y')]) }}
                             </div>
                         @endforelse
                     </div>

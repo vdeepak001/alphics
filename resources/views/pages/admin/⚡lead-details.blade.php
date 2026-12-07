@@ -63,7 +63,7 @@ new #[Title('Lead Details')] class extends Component {
         $this->class_from_time = $record->class_from_time ? substr((string) $record->class_from_time, 0, 5) : '';
         $this->class_to_time = $record->class_to_time ? substr((string) $record->class_to_time, 0, 5) : '';
         $this->demo_teacher_name = (string) ($record->demo_teacher_name ?? '');
-        $this->demo_taken_at_display = $record->demo_taken_at?->format('d M Y, h:i A') ?? '';
+        $this->demo_taken_at_display = $record->demo_taken_at?->format('d/m/Y, h:i A') ?? '';
     }
 
     public function updatedCategory(): void

@@ -50,6 +50,12 @@ new #[Title('Courses')] class extends Component {
     }
 
     #[Computed]
+    public function canManageCourses(): bool
+    {
+        return auth()->user()?->isSuperAdmin() ?? false;
+    }
+
+    #[Computed]
     public function courses()
     {
         return Course::query()
@@ -70,14 +76,14 @@ new #[Title('Courses')] class extends Component {
 
     public function openCreate(): void
     {
-        abort_if($this->isTeacher, 403);
+        abort_unless($this->canManageCourses, 403);
         $this->resetForm();
         $this->showFormModal = true;
     }
 
     public function openEdit(int $id): void
     {
-        abort_if($this->isTeacher, 403);
+        abort_unless($this->canManageCourses, 403);
         $course = Course::findOrFail($id);
 
         $this->editingId = $course->course_id;
@@ -94,7 +100,7 @@ new #[Title('Courses')] class extends Component {
 
     public function save(): void
     {
-        abort_if($this->isTeacher, 403);
+        abort_unless($this->canManageCourses, 403);
         $validated = $this->validate([
             'category' => ['required', Rule::in(Course::CATEGORIES)],
             'course_language' => ['required', 'string', 'max:100'],
@@ -118,14 +124,14 @@ new #[Title('Courses')] class extends Component {
 
     public function confirmDelete(int $id): void
     {
-        abort_if($this->isTeacher, 403);
+        abort_unless($this->canManageCourses, 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
 
     public function delete(): void
     {
-        abort_if($this->isTeacher, 403);
+        abort_unless($this->canManageCourses, 403);
         if ($this->deletingId) {
             Course::findOrFail($this->deletingId)->delete();
             Flux::toast(variant: 'success', text: __('Course deleted.'));
@@ -156,13 +162,13 @@ new #[Title('Courses')] class extends Component {
             <div>
                 <flux:heading size="xl">{{ __('Courses') }}</flux:heading>
                 <flux:text class="mt-1">
-                    {{ $this->isTeacher
-                        ? __('View active courses, languages, and duration.')
-                        : __('Manage available courses, languages, duration, and active status.') }}
+                    {{ $this->canManageCourses
+                        ? __('Manage available courses, languages, duration, and active status.')
+                        : __('View available courses, languages, and duration.') }}
                 </flux:text>
             </div>
 
-            @if (! $this->isTeacher)
+            @if ($this->canManageCourses)
                 <flux:button variant="primary" icon="plus" wire:click="openCreate">
                     {{ __('Add Course') }}
                 </flux:button>
@@ -206,7 +212,7 @@ new #[Title('Courses')] class extends Component {
                         <th class="px-4 py-3">{{ __('Language') }}</th>
                         <th class="px-4 py-3">{{ __('Time Period') }}</th>
                         <th class="px-4 py-3">{{ __('Status') }}</th>
-                        @if (! $this->isTeacher)
+                        @if ($this->canManageCourses)
                             <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
                         @endif
                     </tr>
@@ -240,7 +246,7 @@ new #[Title('Courses')] class extends Component {
                                     <span class="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">{{ __('Inactive') }}</span>
                                 @endif
                             </td>
-                            @if (! $this->isTeacher)
+                            @if ($this->canManageCourses)
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex items-center gap-1.5">
                                         <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $course->course_id }})">{{ __('Edit') }}</flux:button>
@@ -251,14 +257,14 @@ new #[Title('Courses')] class extends Component {
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $this->isTeacher ? 6 : 7 }}" class="px-6 py-14 text-center">
+                            <td colspan="{{ $this->canManageCourses ? 7 : 6 }}" class="px-6 py-14 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
                                     <span class="flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
                                         <flux:icon name="book-open" class="size-6" />
                                     </span>
                                     <p class="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">{{ __('No courses yet') }}</p>
-                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $this->isTeacher ? __('No active courses available yet.') : __('Create your first course to assign teachers and enroll students.') }}</p>
-                                    @if (! $this->isTeacher)
+                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $this->canManageCourses ? __('Create your first course to assign teachers and enroll students.') : __('No courses available yet.') }}</p>
+                                    @if ($this->canManageCourses)
                                         <flux:button variant="primary" size="sm" icon="plus" class="mt-4" wire:click="openCreate">
                                             {{ __('Add Course') }}
                                         </flux:button>
@@ -277,7 +283,7 @@ new #[Title('Courses')] class extends Component {
         @endif
     </div>
 
-    @if (! $this->isTeacher)
+    @if ($this->canManageCourses)
         <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
         <form wire:submit="save" class="space-y-4">
             <flux:heading size="lg">{{ $editingId ? __('Edit Course') : __('Add Course') }}</flux:heading>

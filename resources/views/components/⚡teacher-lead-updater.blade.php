@@ -47,14 +47,14 @@ new class extends Component {
         $this->course_interested = (string) ($lead->course_interested ?? '');
         $this->category = (string) ($lead->category ?? '');
         $this->status = $lead->status;
-        $this->demo_datetime_display = $lead->demo_datetime?->format('d M Y, h:i A') ?? '—';
+        $this->demo_datetime_display = $lead->demo_datetime?->format('d/m/Y, h:i A') ?? '—';
         $this->class_days = $lead->class_days ?? [];
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '—';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '—';
         $this->demo_teacher_name = (string) ($lead->demo_teacher_name ?? '');
-        $this->demo_taken_at_display = $lead->demo_taken_at?->format('d M Y, h:i A') ?? '';
-        $this->demo_completed_at_display = $lead->demo_completed_at?->format('d M Y, h:i A') ?? '';
-        $this->booked_at_display = $lead->updated_at?->format('d M Y, h:i A') ?? '—';
+        $this->demo_taken_at_display = $lead->demo_taken_at?->format('d/m/Y, h:i A') ?? '';
+        $this->demo_completed_at_display = $lead->demo_completed_at?->format('d/m/Y, h:i A') ?? '';
+        $this->booked_at_display = $lead->updated_at?->format('d/m/Y, h:i A') ?? '—';
 
         $this->showModal = true;
     }

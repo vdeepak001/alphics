@@ -334,6 +334,7 @@ class AdminCrudTest extends TestCase
 
     public function test_booking_creates_online_student_and_course_assigned_and_teacher_panel_permissions(): void
     {
+        $admin = User::factory()->create(['role' => 'super_admin']);
         $sales = User::factory()->create(['role' => 'sales']);
         $teacher = User::factory()->create(['name' => 'Panel Teacher', 'email' => 'panelteacher@alphics.test', 'role' => 'teacher']);
         $teacherAdmin = AdminUser::create([
@@ -381,8 +382,8 @@ class AdminCrudTest extends TestCase
         $this->assertNotNull($assignment->start_date);
         $this->assertNull($assignment->end_date);
 
-        // Offline student created from Students page
-        Livewire::actingAs($sales)
+        // Offline student created by Super Admin from Students page; Sales is view-only on Students & Courses
+        Livewire::actingAs($admin)
             ->test('pages::admin.students')
             ->call('openCreate')
             ->set('student_number', 'ST-9001')
@@ -399,6 +400,27 @@ class AdminCrudTest extends TestCase
             'student_number' => 'ST-9001',
             'student_type' => 'offline',
         ]);
+
+        Livewire::actingAs($sales)
+            ->test('pages::admin.students')
+            ->call('openCreate')
+            ->assertForbidden();
+
+        Livewire::actingAs($sales)
+            ->test('pages::admin.courses')
+            ->call('openCreate')
+            ->assertForbidden();
+
+        $this->actingAs($sales)
+            ->get(route('students.index'))
+            ->assertOk()
+            ->assertSee('Teacher Teaching')
+            ->assertDontSee('Add Student');
+
+        $this->actingAs($sales)
+            ->get(route('courses.index'))
+            ->assertOk()
+            ->assertDontSee('Add Course');
 
         // Sales can view Teacher Panel (read-only), cannot complete courses
         $this->actingAs($sales)
