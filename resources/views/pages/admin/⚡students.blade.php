@@ -2,6 +2,7 @@
 
 use App\Models\AdminUser;
 use App\Models\Course;
+use App\Models\CourseAssigned;
 use App\Models\Student;
 use Flux\Flux;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,7 @@ new #[Title('Students')] class extends Component {
     public string $student_name = '';
     public string $student_class = '';
     public string $student_school = '';
+    public string $student_type = 'online';
     public string $contact_person = '';
     public string $course_studying = '';
     public string $teacher_assigned = '';
@@ -91,6 +93,7 @@ new #[Title('Students')] class extends Component {
         $this->student_name = (string) ($student->student_name ?? '');
         $this->student_class = (string) ($student->student_class ?? '');
         $this->student_school = (string) ($student->student_school ?? '');
+        $this->student_type = (string) ($student->student_type ?: 'online');
         $this->contact_person = (string) ($student->contact_person ?? '');
         $this->course_studying = $student->course_studying;
         $this->teacher_assigned = (string) ($student->teacher_assigned ?? '');
@@ -114,6 +117,7 @@ new #[Title('Students')] class extends Component {
             'student_name' => ['required', 'string', 'max:255'],
             'student_class' => ['nullable', 'string', 'max:100'],
             'student_school' => ['nullable', 'string', 'max:255'],
+            'student_type' => ['required', Rule::in(array_keys(Student::TYPES))],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'course_studying' => ['required', 'string', 'max:255'],
             'teacher_assigned' => ['nullable', 'string', 'max:255'],
@@ -125,15 +129,44 @@ new #[Title('Students')] class extends Component {
         $validated['end_date'] = $validated['end_date'] ?: null;
 
         if ($this->editingId) {
-            Student::findOrFail($this->editingId)->update($validated);
+            $student = Student::findOrFail($this->editingId);
+            $student->update($validated);
             Flux::toast(variant: 'success', text: __('Student updated.'));
         } else {
-            Student::create($validated);
+            $student = Student::create($validated);
             Flux::toast(variant: 'success', text: __('Student enrolled.'));
         }
 
+        $this->syncCourseAssignment($student);
+
         $this->showFormModal = false;
         $this->resetForm();
+    }
+
+    private function syncCourseAssignment(Student $student): void
+    {
+        if (! $student->course_studying) {
+            return;
+        }
+
+        $courseId = Course::query()->where('course_name', $student->course_studying)->value('course_id');
+        $teacherId = $student->teacher_assigned
+            ? AdminUser::query()->where('role', 'teacher')->where('name', $student->teacher_assigned)->value('admin_user_id')
+            : null;
+
+        $assignment = CourseAssigned::firstOrNew([
+            'student_id' => $student->student_id,
+            'course_name' => $student->course_studying,
+        ]);
+
+        $assignment->course_id = $courseId;
+        $assignment->teacher_id = $teacherId;
+        $assignment->teacher_name = $student->teacher_assigned ?: null;
+        $assignment->start_date = $assignment->start_date ?: ($student->start_date ?? now()->toDateString());
+        if ($student->end_date) {
+            $assignment->end_date = $student->end_date;
+        }
+        $assignment->save();
     }
 
     public function confirmDelete(int $id): void
@@ -161,6 +194,7 @@ new #[Title('Students')] class extends Component {
         $this->student_name = '';
         $this->student_class = '';
         $this->student_school = '';
+        $this->student_type = 'online';
         $this->contact_person = '';
         $this->course_studying = '';
         $this->teacher_assigned = '';
@@ -198,6 +232,7 @@ new #[Title('Students')] class extends Component {
                     <tr class="text-left text-xs font-medium tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
                         <th class="px-4 py-3">{{ __('Student #') }}</th>
                         <th class="px-4 py-3">{{ __('Student & School') }}</th>
+                        <th class="px-4 py-3">{{ __('Type') }}</th>
                         <th class="px-4 py-3">{{ __('Phone & Contact') }}</th>
                         <th class="px-4 py-3">{{ __('Course Studying') }}</th>
                         <th class="px-4 py-3">{{ __('Teacher Assigned') }}</th>
@@ -215,6 +250,15 @@ new #[Title('Students')] class extends Component {
                                     {{ $student->student_class ?: '—' }}
                                     {{ $student->student_school ? '• '.$student->student_school : '' }}
                                 </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span @class([
+                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => ($student->student_type ?? 'online') === 'online',
+                                    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => ($student->student_type ?? 'online') === 'offline',
+                                ])>
+                                    {{ Student::TYPES[$student->student_type ?? 'online'] ?? ucfirst($student->student_type ?? 'online') }}
+                                </span>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="text-zinc-900 dark:text-white">{{ $student->student_phone_no }}</div>
@@ -236,7 +280,7 @@ new #[Title('Students')] class extends Component {
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-14 text-center">
+                            <td colspan="8" class="px-6 py-14 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
                                     <span class="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
                                         <flux:icon name="academic-cap" class="size-6" />
@@ -274,9 +318,14 @@ new #[Title('Students')] class extends Component {
                 <flux:input wire:model="contact_person" :label="__('Contact Person')" />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 sm:grid-cols-3">
                 <flux:input wire:model="student_class" :label="__('Student Class')" placeholder="e.g. Grade 10" />
                 <flux:input wire:model="student_school" :label="__('Student School')" placeholder="e.g. Oakridge High" />
+                <flux:select wire:model="student_type" :label="__('Student Type')" required>
+                    @foreach (Student::TYPES as $key => $label)
+                        <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </flux:select>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">

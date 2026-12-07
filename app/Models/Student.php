@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'student_number',
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
     'student_name',
     'student_class',
     'student_school',
+    'student_type',
     'contact_person',
     'course_studying',
     'teacher_assigned',
@@ -19,6 +21,11 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class Student extends Model
 {
+    public const TYPES = [
+        'online' => 'Online',
+        'offline' => 'Offline',
+    ];
+
     protected $table = 'students';
 
     protected $primaryKey = 'student_id';
@@ -32,5 +39,10 @@ class Student extends Model
             'start_date' => 'date',
             'end_date' => 'date',
         ];
+    }
+
+    public function courseAssignments(): HasMany
+    {
+        return $this->hasMany(CourseAssigned::class, 'student_id', 'student_id');
     }
 }

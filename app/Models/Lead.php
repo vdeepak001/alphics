@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'lead_number',
@@ -75,5 +76,63 @@ class Lead extends Model
             'demo_completed_at' => 'datetime',
             'class_days' => 'array',
         ];
+    }
+
+    public function courseAssignments(): HasMany
+    {
+        return $this->hasMany(CourseAssigned::class, 'lead_id', 'lead_id');
+    }
+
+    public function syncBookedStudentAndCourses(): void
+    {
+        if ($this->status !== 'booked') {
+            return;
+        }
+
+        $student = CourseAssigned::query()
+            ->where('lead_id', $this->lead_id)
+            ->with('student')
+            ->first()?->student
+            ?? Student::query()->where('student_phone_no', $this->student_phone_no)->first();
+
+        $studentPayload = [
+            'student_phone_no' => $this->student_phone_no,
+            'student_name' => $this->student_name ?: $this->student_phone_no,
+            'student_class' => $this->student_class,
+            'student_school' => $this->student_school,
+            'student_type' => 'online',
+            'contact_person' => $this->contact_person,
+            'course_studying' => $this->course_interested ?: 'TBD',
+            'teacher_assigned' => $this->demo_teacher_name,
+        ];
+
+        if ($student) {
+            $student->update($studentPayload);
+        } else {
+            $studentPayload['student_number'] = 'ST-'.str_pad((string) ((int) Student::max('student_id') + 1), 4, '0', STR_PAD_LEFT);
+            $studentPayload['start_date'] = now()->toDateString();
+            $student = Student::create($studentPayload);
+        }
+
+        $courseNames = array_values(array_filter(array_map('trim', explode(',', (string) $this->course_interested))));
+        $teacherId = $this->demo_teacher_name
+            ? AdminUser::query()->where('role', 'teacher')->where('name', $this->demo_teacher_name)->value('admin_user_id')
+            : null;
+
+        foreach ($courseNames as $courseName) {
+            $courseId = Course::query()->where('course_name', $courseName)->value('course_id');
+
+            $assignment = CourseAssigned::firstOrNew([
+                'student_id' => $student->student_id,
+                'course_name' => $courseName,
+            ]);
+
+            $assignment->course_id = $courseId;
+            $assignment->teacher_id = $teacherId;
+            $assignment->teacher_name = $this->demo_teacher_name;
+            $assignment->lead_id = $this->lead_id;
+            $assignment->start_date = $assignment->start_date ?: ($student->start_date ?? now()->toDateString());
+            $assignment->save();
+        }
     }
 }

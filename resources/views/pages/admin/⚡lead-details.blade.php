@@ -130,7 +130,9 @@ new #[Title('Lead Details')] class extends Component {
         $validated['class_to_time'] = $validated['class_to_time'] ?: null;
         $validated['demo_teacher_name'] = $validated['demo_teacher_name'] ?: null;
 
-        Lead::findOrFail($this->leadId)->update($validated);
+        $lead = Lead::findOrFail($this->leadId);
+        $lead->update($validated);
+        $lead->syncBookedStudentAndCourses();
 
         Flux::toast(variant: 'success', text: __('Lead details updated.'));
     }

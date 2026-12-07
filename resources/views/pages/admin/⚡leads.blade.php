@@ -204,7 +204,9 @@ new #[Title('Leads')] class extends Component {
         $validated['demo_teacher_name'] = $validated['demo_teacher_name'] ?: null;
 
         if ($this->editingId) {
-            Lead::findOrFail($this->editingId)->update($validated);
+            $lead = Lead::findOrFail($this->editingId);
+            $lead->update($validated);
+            $lead->syncBookedStudentAndCourses();
             Flux::toast(variant: 'success', text: __('Lead updated.'));
         } else {
             $validated['status'] = 'open';

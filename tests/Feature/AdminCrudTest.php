@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AdminUser;
 use App\Models\Course;
+use App\Models\CourseAssigned;
 use App\Models\Lead;
 use App\Models\Student;
 use App\Models\User;
@@ -328,5 +329,99 @@ class AdminCrudTest extends TestCase
         $this->assertSame('booked', $lead->status);
         $this->assertSame('Kids Alphics, Spoken English', $lead->course_interested);
         $this->assertSame(['Tuesday', 'Thursday'], $lead->class_days);
+    }
+
+    public function test_booking_creates_online_student_and_course_assigned_and_teacher_panel_permissions(): void
+    {
+        $sales = User::factory()->create(['role' => 'sales']);
+        $teacher = User::factory()->create(['name' => 'Panel Teacher', 'email' => 'panelteacher@alphics.test', 'role' => 'teacher']);
+        $teacherAdmin = AdminUser::create([
+            'name' => 'Panel Teacher',
+            'email' => 'panelteacher@alphics.test',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'active_status' => true,
+        ]);
+
+        $course = Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
+            'course_name' => 'Phonics Pro',
+            'time_period' => '4 Weeks',
+            'active_status' => true,
+        ]);
+
+        $lead = Lead::create([
+            'lead_number' => 'AP10050',
+            'lead_date' => '2026-12-04',
+            'student_phone_no' => '9876500001',
+            'student_name' => 'Ananya',
+            'status' => 'demo',
+            'demo_teacher_name' => 'Panel Teacher',
+        ]);
+
+        // Booking from lead details creates an online student and course_assigned row
+        Livewire::actingAs($sales)
+            ->test('pages::admin.lead-details', ['lead' => $lead->lead_id])
+            ->set('status', 'booked')
+            ->set('selected_courses', ['Phonics Pro'])
+            ->set('demo_teacher_name', 'Panel Teacher')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $student = Student::where('student_phone_no', '9876500001')->firstOrFail();
+        $this->assertSame('online', $student->student_type);
+
+        $assignment = CourseAssigned::where('student_id', $student->student_id)
+            ->where('course_name', 'Phonics Pro')
+            ->firstOrFail();
+        $this->assertSame($teacherAdmin->admin_user_id, $assignment->teacher_id);
+        $this->assertSame($course->course_id, $assignment->course_id);
+        $this->assertNotNull($assignment->start_date);
+        $this->assertNull($assignment->end_date);
+
+        // Offline student created from Students page
+        Livewire::actingAs($sales)
+            ->test('pages::admin.students')
+            ->call('openCreate')
+            ->set('student_number', 'ST-9001')
+            ->set('student_name', 'Offline Learner')
+            ->set('student_phone_no', '9876500002')
+            ->set('student_type', 'offline')
+            ->set('course_studying', 'Phonics Pro')
+            ->set('teacher_assigned', 'Panel Teacher')
+            ->set('start_date', '2026-12-04')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('students', [
+            'student_number' => 'ST-9001',
+            'student_type' => 'offline',
+        ]);
+
+        // Sales can view Teacher Panel (read-only), cannot complete courses
+        $this->actingAs($sales)
+            ->get(route('teacher-panel.index'))
+            ->assertOk()
+            ->assertSee('View Only')
+            ->assertSee('Ananya');
+
+        Livewire::actingAs($sales)
+            ->test('pages::admin.teacher-panel')
+            ->call('openCompleteModal', $assignment->course_assigned_id)
+            ->assertForbidden();
+
+        // Teacher can complete the course with end_date and feedbacks
+        Livewire::actingAs($teacher)
+            ->test('pages::admin.teacher-panel')
+            ->call('openCompleteModal', $assignment->course_assigned_id)
+            ->set('end_date', '2026-12-20')
+            ->set('feedbacks', 'Great progress in blending and reading.')
+            ->call('saveCompletion')
+            ->assertHasNoErrors();
+
+        $assignment->refresh();
+        $this->assertSame('2026-12-20', $assignment->end_date?->toDateString());
+        $this->assertSame('Great progress in blending and reading.', $assignment->feedbacks);
     }
 }

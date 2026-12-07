@@ -22,6 +22,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('leads_access')
         ->name('leads.show');
     Route::livewire('students', 'pages::admin.students')->name('students.index');
+    Route::livewire('teacher-panel', 'pages::admin.teacher-panel')->name('teacher-panel.index');
 });
 
 require __DIR__.'/settings.php';
