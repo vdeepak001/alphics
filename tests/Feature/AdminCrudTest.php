@@ -497,4 +497,51 @@ class AdminCrudTest extends TestCase
             ->call('openCreate')
             ->assertForbidden();
     }
+
+    public function test_teacher_has_view_only_access_to_students_and_status_filter_works(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+
+        Student::create([
+            'student_number' => 'ST-101',
+            'student_name' => 'Booked Student',
+            'student_phone_no' => '9000000001',
+            'student_type' => 'online',
+            'course_studying' => 'Phonics',
+            'start_date' => '2026-12-01',
+            'end_date' => null,
+        ]);
+
+        Student::create([
+            'student_number' => 'ST-102',
+            'student_name' => 'Completed Student',
+            'student_phone_no' => '9000000002',
+            'student_type' => 'online',
+            'course_studying' => 'Phonics',
+            'start_date' => '2026-11-01',
+            'end_date' => '2026-12-01',
+        ]);
+
+        $this->actingAs($teacher)
+            ->get(route('students.index'))
+            ->assertOk()
+            ->assertSee('Booked Student')
+            ->assertSee('Completed Student')
+            ->assertDontSee('Add Student')
+            ->assertDontSee('Operations • Enrollments');
+
+        Livewire::actingAs($teacher)
+            ->test('pages::admin.students')
+            ->call('openCreate')
+            ->assertForbidden();
+
+        Livewire::actingAs($teacher)
+            ->test('pages::admin.students')
+            ->set('statusFilter', 'booked')
+            ->assertSee('Booked Student')
+            ->assertDontSee('Completed Student')
+            ->set('statusFilter', 'completed')
+            ->assertSee('Completed Student')
+            ->assertDontSee('Booked Student');
+    }
 }

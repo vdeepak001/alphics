@@ -16,6 +16,7 @@ new #[Title('Students')] class extends Component {
 
     public string $search = '';
     public string $categoryFilter = '';
+    public string $statusFilter = '';
 
     public bool $showFormModal = false;
     public bool $showDeleteModal = false;
@@ -43,6 +44,17 @@ new #[Title('Students')] class extends Component {
     public function updatedCategoryFilter(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function isTeacher(): bool
+    {
+        return auth()->user()?->isTeacher() ?? false;
     }
 
     #[Computed]
@@ -75,6 +87,8 @@ new #[Title('Students')] class extends Component {
                     $q->orWhereHas('courseAssignments.course', fn ($cq) => $cq->where('category', $this->categoryFilter));
                 });
             })
+            ->when($this->statusFilter === 'booked', fn ($q) => $q->whereNull('end_date'))
+            ->when($this->statusFilter === 'completed', fn ($q) => $q->whereNotNull('end_date'))
             ->orderByDesc('student_id')
             ->paginate(10);
     }
@@ -97,6 +111,7 @@ new #[Title('Students')] class extends Component {
 
     public function openCreate(): void
     {
+        abort_if($this->isTeacher, 403);
         $this->resetForm();
         $this->start_date = now()->toDateString();
         $this->student_number = 'ST-'.str_pad((string) (Student::max('student_id') + 1), 4, '0', STR_PAD_LEFT);
@@ -105,6 +120,7 @@ new #[Title('Students')] class extends Component {
 
     public function openEdit(int $id): void
     {
+        abort_if($this->isTeacher, 403);
         $student = Student::findOrFail($id);
 
         $this->editingId = $student->student_id;
@@ -126,6 +142,7 @@ new #[Title('Students')] class extends Component {
 
     public function save(): void
     {
+        abort_if($this->isTeacher, 403);
         $validated = $this->validate([
             'student_number' => [
                 'required',
@@ -191,12 +208,14 @@ new #[Title('Students')] class extends Component {
 
     public function confirmDelete(int $id): void
     {
+        abort_if($this->isTeacher, 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
 
     public function delete(): void
     {
+        abort_if($this->isTeacher, 403);
         if ($this->deletingId) {
             Student::findOrFail($this->deletingId)->delete();
             Flux::toast(variant: 'success', text: __('Student deleted.'));
@@ -230,14 +249,19 @@ new #[Title('Students')] class extends Component {
         <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-500"></div>
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <span class="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">{{ __('Operations • Enrollments') }}</span>
-                <flux:heading size="xl" class="mt-2">{{ __('Students') }}</flux:heading>
-                <flux:text class="mt-1">{{ __('Manage enrolled students, assigned teachers, courses, and study dates.') }}</flux:text>
+                <flux:heading size="xl">{{ __('Students') }}</flux:heading>
+                <flux:text class="mt-1">
+                    {{ $this->isTeacher
+                        ? __('View enrolled students, assigned teachers, courses, and study dates.')
+                        : __('Manage enrolled students, assigned teachers, courses, and study dates.') }}
+                </flux:text>
             </div>
 
-            <flux:button variant="primary" icon="plus" wire:click="openCreate">
-                {{ __('Add Student') }}
-            </flux:button>
+            @if (! $this->isTeacher)
+                <flux:button variant="primary" icon="plus" wire:click="openCreate">
+                    {{ __('Add Student') }}
+                </flux:button>
+            @endif
         </div>
     </div>
 
@@ -251,6 +275,13 @@ new #[Title('Students')] class extends Component {
                 @foreach (Course::CATEGORIES as $cat)
                     <option value="{{ $cat }}">{{ $cat }}</option>
                 @endforeach
+            </flux:select>
+        </div>
+        <div class="w-full sm:w-44">
+            <flux:select wire:model.live="statusFilter">
+                <option value="">{{ __('All Statuses') }}</option>
+                <option value="booked">{{ __('Booked') }}</option>
+                <option value="completed">{{ __('Completed') }}</option>
             </flux:select>
         </div>
     </div>
@@ -267,7 +298,9 @@ new #[Title('Students')] class extends Component {
                         <th class="px-4 py-3">{{ __('Course Studying') }}</th>
                         <th class="px-4 py-3">{{ __('Teacher Assigned') }}</th>
                         <th class="px-4 py-3">{{ __('Duration') }}</th>
-                        <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
+                        @if (! $this->isTeacher)
+                            <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -301,25 +334,29 @@ new #[Title('Students')] class extends Component {
                                 &rarr;
                                 {{ $student->end_date?->format('Y-m-d') ?: 'Ongoing' }}
                             </td>
-                            <td class="px-4 py-3 text-right">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $student->student_id }})">{{ __('Edit') }}</flux:button>
-                                    <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $student->student_id }})">{{ __('Delete') }}</flux:button>
-                                </div>
-                            </td>
+                            @if (! $this->isTeacher)
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $student->student_id }})">{{ __('Edit') }}</flux:button>
+                                        <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $student->student_id }})">{{ __('Delete') }}</flux:button>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-14 text-center">
+                            <td colspan="{{ $this->isTeacher ? 7 : 8 }}" class="px-6 py-14 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
                                     <span class="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
                                         <flux:icon name="academic-cap" class="size-6" />
                                     </span>
                                     <p class="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">{{ __('No students enrolled yet') }}</p>
-                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Enroll your first student and assign a course and teacher.') }}</p>
-                                    <flux:button variant="primary" size="sm" icon="plus" class="mt-4" wire:click="openCreate">
-                                        {{ __('Add Student') }}
-                                    </flux:button>
+                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $this->isTeacher ? __('No students match the selected filters.') : __('Enroll your first student and assign a course and teacher.') }}</p>
+                                    @if (! $this->isTeacher)
+                                        <flux:button variant="primary" size="sm" icon="plus" class="mt-4" wire:click="openCreate">
+                                            {{ __('Add Student') }}
+                                        </flux:button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -334,7 +371,8 @@ new #[Title('Students')] class extends Component {
         @endif
     </div>
 
-    <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
+    @if (! $this->isTeacher)
+        <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
         <form wire:submit="save" class="space-y-4">
             <flux:heading size="lg">{{ $editingId ? __('Edit Student') : __('Add Student') }}</flux:heading>
 
@@ -404,4 +442,5 @@ new #[Title('Students')] class extends Component {
             </div>
         </div>
     </flux:modal>
+    @endif
 </div>
