@@ -277,7 +277,8 @@ new #[Title('Courses')] class extends Component {
         @endif
     </div>
 
-    <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
+    @if (! $this->isTeacher)
+        <flux:modal wire:model="showFormModal" class="w-full max-w-3xl">
         <form wire:submit="save" class="space-y-4">
             <flux:heading size="lg">{{ $editingId ? __('Edit Course') : __('Add Course') }}</flux:heading>
 
@@ -315,4 +316,5 @@ new #[Title('Courses')] class extends Component {
             </div>
         </div>
     </flux:modal>
+    @endif
 </div>
