@@ -221,8 +221,8 @@
                 <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
                     <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
-                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Booked') }}</h2>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Confirmed student bookings') }}</p>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Active Students') }}</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Currently studying students') }}</p>
                         </div>
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
