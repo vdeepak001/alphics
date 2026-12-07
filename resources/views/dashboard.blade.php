@@ -242,8 +242,8 @@
                                     <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                                         {{ __('Booked') }}
                                     </span>
-                                    <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                        {{ __('Booking details') }}
+                                    <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs transition hover:bg-emerald-700">
+                                        {{ __('Update Activity') }}
                                     </button>
                                 </div>
                             </div>

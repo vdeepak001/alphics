@@ -102,7 +102,7 @@ new class extends Component {
 }; ?>
 
 <div>
-    <flux:modal wire:model="showModal" class="w-full max-w-2xl">
+    <flux:modal wire:model="showModal" class="w-full max-w-4xl">
         <div class="space-y-5">
             <div class="flex items-start justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
                 <div>
@@ -134,7 +134,7 @@ new class extends Component {
             @endif
 
             <!-- Read-only Lead Summary -->
-            <div class="grid gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900/60">
+            <div class="grid gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 text-sm sm:grid-cols-4 dark:border-zinc-800 dark:bg-zinc-900/60">
                 <div>
                     <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Student Name') }}</p>
                     <p class="mt-0.5 font-medium text-zinc-900 dark:text-white">{{ $student_name }}</p>
@@ -158,36 +158,37 @@ new class extends Component {
             </div>
 
             <!-- Read-only Demo & Class Schedule -->
-            <div class="space-y-4 rounded-xl border border-rose-200 bg-rose-50/40 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
+            <div class="space-y-3 rounded-xl border border-rose-200 bg-rose-50/40 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
                 <p class="text-xs font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">
                     {{ $status === 'booked' ? __('Booked and Class Scheduled') : __('Demo & Planned Class Schedule') }}
                 </p>
 
-                <div>
-                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        {{ $status === 'booked' ? __('Booked Date and Time') : __('Date and Time of Demo') }}
-                    </p>
-                    <p class="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-white">
-                        {{ $status === 'booked' ? $booked_at_display : $demo_datetime_display }}
-                    </p>
-                </div>
-
-                <div>
-                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Planned Days') }}</p>
-                    <div class="mt-1.5 flex flex-wrap gap-1.5">
-                        @forelse ($class_days as $day)
-                            <span class="rounded-md bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-200 dark:ring-zinc-700">{{ $day }}</span>
-                        @empty
-                            <span class="text-xs text-zinc-500">—</span>
-                        @endforelse
+                <div class="grid gap-4 sm:grid-cols-4">
+                    <div>
+                        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                            {{ $status === 'booked' ? __('Booked Date and Time') : __('Date and Time of Demo') }}
+                        </p>
+                        <p class="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-white">
+                            {{ $status === 'booked' ? $booked_at_display : $demo_datetime_display }}
+                        </p>
                     </div>
-                </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Planned Days') }}</p>
+                        <div class="mt-1.5 flex flex-wrap gap-1.5">
+                            @forelse ($class_days as $day)
+                                <span class="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-zinc-800 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-200 dark:ring-zinc-700">{{ $day }}</span>
+                            @empty
+                                <span class="text-xs text-zinc-500">—</span>
+                            @endforelse
+                        </div>
+                    </div>
+
                     <div>
                         <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('From Time') }}</p>
                         <p class="mt-0.5 text-sm font-medium text-zinc-900 dark:text-white">{{ $class_from_time }}</p>
                     </div>
+
                     <div>
                         <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('To Time') }}</p>
                         <p class="mt-0.5 text-sm font-medium text-zinc-900 dark:text-white">{{ $class_to_time }}</p>
