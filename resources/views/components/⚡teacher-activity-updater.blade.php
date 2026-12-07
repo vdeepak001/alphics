@@ -22,6 +22,7 @@ new class extends Component {
     public string $course_interested = '';
     public string $category = '';
     public string $course_status = 'booked';
+    public string $course_status_date = '';
     public array $class_days = [];
     public string $class_from_time = '';
     public string $class_to_time = '';
@@ -60,6 +61,7 @@ new class extends Component {
         $this->course_interested = (string) ($lead->course_interested ?? '');
         $this->category = (string) ($lead->category ?? '');
         $this->course_status = $assignment?->end_date ? 'course_completed' : 'booked';
+        $this->course_status_date = ($assignment?->end_date ?? $assignment?->start_date ?? $lead->updated_at)?->format('d/m/Y') ?? '';
         $this->class_days = $lead->class_days ?? [];
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '—';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '—';
@@ -107,6 +109,7 @@ new class extends Component {
         $this->course_interested = (string) ($lead->course_interested ?? '');
         $this->category = (string) ($lead->category ?? '');
         $this->course_status = $assignment?->end_date ? 'course_completed' : 'booked';
+        $this->course_status_date = ($assignment?->end_date ?? $assignment?->start_date ?? $lead->updated_at)?->format('d/m/Y') ?? '';
 
         $this->showHistoryModal = true;
     }
@@ -295,11 +298,11 @@ new class extends Component {
                     </flux:text>
                 </div>
                 <span @class([
-                    'inline-flex shrink-0 items-center rounded-lg px-3 py-1 text-xs font-semibold shadow-xs',
+                    'mr-10 inline-flex shrink-0 items-center rounded-lg px-3 py-1 text-xs font-semibold shadow-xs',
                     'bg-emerald-600 text-white' => $course_status === 'course_completed',
                     'bg-indigo-600 text-white' => $course_status !== 'course_completed',
                 ])>
-                    {{ \App\Models\Activity::STATUSES[$course_status] ?? __('Booked') }}
+                    {{ \App\Models\Activity::STATUSES[$course_status] ?? __('Booked') }}{{ $course_status_date ? ' • '.$course_status_date : '' }}
                 </span>
             </div>
 
