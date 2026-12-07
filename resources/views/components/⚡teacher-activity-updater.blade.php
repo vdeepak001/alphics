@@ -285,9 +285,9 @@ new class extends Component {
     </flux:modal>
 
     <!-- Separate Popup: Recent Recorded Activities -->
-    <flux:modal wire:model="showHistoryModal" class="w-full max-w-2xl">
+    <flux:modal wire:model="showHistoryModal" :closable="false" class="w-full max-w-2xl">
         <div class="space-y-4">
-            <div class="flex items-start justify-between gap-3 border-b border-zinc-200 pb-3 pr-8 dark:border-zinc-800">
+            <div class="flex items-start justify-between gap-3 border-b border-zinc-200 pb-3 dark:border-zinc-800">
                 <div>
                     <flux:heading size="lg">
                         {{ __('Recent Recorded Activities') }}
@@ -298,7 +298,7 @@ new class extends Component {
                     </flux:text>
                 </div>
                 <span @class([
-                    'mr-10 inline-flex shrink-0 items-center rounded-lg px-3 py-1 text-xs font-semibold shadow-xs',
+                    'inline-flex shrink-0 items-center rounded-lg px-3 py-1 text-xs font-semibold shadow-xs',
                     'bg-emerald-600 text-white' => $course_status === 'course_completed',
                     'bg-indigo-600 text-white' => $course_status !== 'course_completed',
                 ])>
