@@ -44,9 +44,16 @@ new #[Title('Courses')] class extends Component {
     }
 
     #[Computed]
+    public function isTeacher(): bool
+    {
+        return auth()->user()?->isTeacher() ?? false;
+    }
+
+    #[Computed]
     public function courses()
     {
         return Course::query()
+            ->when($this->isTeacher, fn ($q) => $q->where('active_status', true))
             ->when($this->search !== '', function ($query) {
                 $query->where(function ($q) {
                     $q->where('course_name', 'like', "%{$this->search}%")
@@ -56,19 +63,21 @@ new #[Title('Courses')] class extends Component {
                 });
             })
             ->when($this->categoryFilter !== '', fn ($q) => $q->where('category', $this->categoryFilter))
-            ->when($this->statusFilter !== '', fn ($q) => $q->where('active_status', $this->statusFilter === '1'))
+            ->when(! $this->isTeacher && $this->statusFilter !== '', fn ($q) => $q->where('active_status', $this->statusFilter === '1'))
             ->orderByDesc('course_id')
             ->paginate(10);
     }
 
     public function openCreate(): void
     {
+        abort_if($this->isTeacher, 403);
         $this->resetForm();
         $this->showFormModal = true;
     }
 
     public function openEdit(int $id): void
     {
+        abort_if($this->isTeacher, 403);
         $course = Course::findOrFail($id);
 
         $this->editingId = $course->course_id;
@@ -85,6 +94,7 @@ new #[Title('Courses')] class extends Component {
 
     public function save(): void
     {
+        abort_if($this->isTeacher, 403);
         $validated = $this->validate([
             'category' => ['required', Rule::in(Course::CATEGORIES)],
             'course_language' => ['required', 'string', 'max:100'],
@@ -108,12 +118,14 @@ new #[Title('Courses')] class extends Component {
 
     public function confirmDelete(int $id): void
     {
+        abort_if($this->isTeacher, 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
 
     public function delete(): void
     {
+        abort_if($this->isTeacher, 403);
         if ($this->deletingId) {
             Course::findOrFail($this->deletingId)->delete();
             Flux::toast(variant: 'success', text: __('Course deleted.'));
@@ -142,14 +154,19 @@ new #[Title('Courses')] class extends Component {
         <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 to-sky-500"></div>
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <span class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">{{ __('Operations • Curriculum') }}</span>
-                <flux:heading size="xl" class="mt-2">{{ __('Courses') }}</flux:heading>
-                <flux:text class="mt-1">{{ __('Manage available courses, languages, duration, and active status.') }}</flux:text>
+                <flux:heading size="xl">{{ __('Courses') }}</flux:heading>
+                <flux:text class="mt-1">
+                    {{ $this->isTeacher
+                        ? __('View active courses, languages, and duration.')
+                        : __('Manage available courses, languages, duration, and active status.') }}
+                </flux:text>
             </div>
 
-            <flux:button variant="primary" icon="plus" wire:click="openCreate">
-                {{ __('Add Course') }}
-            </flux:button>
+            @if (! $this->isTeacher)
+                <flux:button variant="primary" icon="plus" wire:click="openCreate">
+                    {{ __('Add Course') }}
+                </flux:button>
+            @endif
         </div>
     </div>
 
@@ -166,13 +183,15 @@ new #[Title('Courses')] class extends Component {
                 @endforeach
             </flux:select>
         </div>
-        <div class="w-full sm:w-44">
-            <flux:select wire:model.live="statusFilter">
-                <option value="">{{ __('All Statuses') }}</option>
-                <option value="1">{{ __('Active') }}</option>
-                <option value="0">{{ __('Inactive') }}</option>
-            </flux:select>
-        </div>
+        @if (! $this->isTeacher)
+            <div class="w-full sm:w-44">
+                <flux:select wire:model.live="statusFilter">
+                    <option value="">{{ __('All Statuses') }}</option>
+                    <option value="1">{{ __('Active') }}</option>
+                    <option value="0">{{ __('Inactive') }}</option>
+                </flux:select>
+            </div>
+        @endif
     </div>
 
     <!-- Table Card -->
@@ -187,13 +206,15 @@ new #[Title('Courses')] class extends Component {
                         <th class="px-4 py-3">{{ __('Language') }}</th>
                         <th class="px-4 py-3">{{ __('Time Period') }}</th>
                         <th class="px-4 py-3">{{ __('Status') }}</th>
-                        <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
+                        @if (! $this->isTeacher)
+                            <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                     @forelse ($this->courses as $course)
                         <tr wire:key="course-{{ $course->course_id }}" class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                            <td class="px-4 py-3 font-mono text-xs text-zinc-500">#{{ $course->course_id }}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-zinc-500">{{ ($this->courses->firstItem() ?? 1) + $loop->index }}</td>
                             <td class="px-4 py-3">
                                 <span @class([
                                     'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
@@ -219,25 +240,29 @@ new #[Title('Courses')] class extends Component {
                                     <span class="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">{{ __('Inactive') }}</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-right">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $course->course_id }})">{{ __('Edit') }}</flux:button>
-                                    <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $course->course_id }})">{{ __('Delete') }}</flux:button>
-                                </div>
-                            </td>
+                            @if (! $this->isTeacher)
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $course->course_id }})">{{ __('Edit') }}</flux:button>
+                                        <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $course->course_id }})">{{ __('Delete') }}</flux:button>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-14 text-center">
+                            <td colspan="{{ $this->isTeacher ? 6 : 7 }}" class="px-6 py-14 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
                                     <span class="flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
                                         <flux:icon name="book-open" class="size-6" />
                                     </span>
                                     <p class="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">{{ __('No courses yet') }}</p>
-                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Create your first course to assign teachers and enroll students.') }}</p>
-                                    <flux:button variant="primary" size="sm" icon="plus" class="mt-4" wire:click="openCreate">
-                                        {{ __('Add Course') }}
-                                    </flux:button>
+                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $this->isTeacher ? __('No active courses available yet.') : __('Create your first course to assign teachers and enroll students.') }}</p>
+                                    @if (! $this->isTeacher)
+                                        <flux:button variant="primary" size="sm" icon="plus" class="mt-4" wire:click="openCreate">
+                                            {{ __('Add Course') }}
+                                        </flux:button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

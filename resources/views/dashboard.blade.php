@@ -63,9 +63,11 @@
                 </div>
 
                 <div class="flex flex-wrap gap-2.5">
-                    <a href="{{ route('courses.index') }}" wire:navigate class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs transition hover:bg-white/20">
-                        {{ __('+ Manage Courses') }}
-                    </a>
+                    @if (! $isTeacher)
+                        <a href="{{ route('courses.index') }}" wire:navigate class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs transition hover:bg-white/20">
+                            {{ __('+ Manage Courses') }}
+                        </a>
+                    @endif
                     @if (auth()->user()?->canManageLeads())
                         <a href="{{ route('leads.index', ['create' => 1]) }}" wire:navigate class="rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-zinc-950 shadow-sm transition hover:bg-zinc-200">
                             {{ __('+ Add Leads') }}

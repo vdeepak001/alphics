@@ -463,4 +463,38 @@ class AdminCrudTest extends TestCase
             'activity_details' => 'Completed all modules with distinction.',
         ]);
     }
+
+    public function test_teacher_has_view_only_access_to_active_courses(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+
+        Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
+            'course_name' => 'Active Course',
+            'time_period' => '4 Weeks',
+            'active_status' => true,
+        ]);
+
+        Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
+            'course_name' => 'Inactive Course',
+            'time_period' => '4 Weeks',
+            'active_status' => false,
+        ]);
+
+        $this->actingAs($teacher)
+            ->get(route('courses.index'))
+            ->assertOk()
+            ->assertSee('Active Course')
+            ->assertDontSee('Inactive Course')
+            ->assertDontSee('Add Course')
+            ->assertDontSee('Operations • Curriculum');
+
+        Livewire::actingAs($teacher)
+            ->test('pages::admin.courses')
+            ->call('openCreate')
+            ->assertForbidden();
+    }
 }
