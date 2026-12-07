@@ -99,7 +99,7 @@ new class extends Component {
 }; ?>
 
 <div>
-    <flux:modal wire:model="showModal" class="w-full max-w-2xl">
+    <flux:modal wire:model="showModal" class="w-full max-w-3xl">
         <form wire:submit="save" class="space-y-5">
             <!-- Top Level: Student Name - Course (Category) -->
             <div class="border-b border-zinc-200 pb-4 dark:border-zinc-800">
@@ -118,7 +118,7 @@ new class extends Component {
                     {{ __('Class Schedule') }}
                 </p>
 
-                <div class="grid gap-4 sm:grid-cols-3">
+                <div class="grid gap-4 sm:grid-cols-4">
                     <div>
                         <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ __('From Time') }}</p>
                         <p class="mt-0.5 text-sm font-semibold text-emerald-950 dark:text-white">{{ $class_from_time }}</p>
@@ -127,7 +127,7 @@ new class extends Component {
                         <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ __('To Time') }}</p>
                         <p class="mt-0.5 text-sm font-semibold text-emerald-950 dark:text-white">{{ $class_to_time }}</p>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ __('Planned Days') }}</p>
                         <div class="mt-1 flex flex-wrap gap-1.5">
                             @forelse ($class_days as $day)
