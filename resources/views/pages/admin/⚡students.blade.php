@@ -61,6 +61,7 @@ new #[Title('Students')] class extends Component {
     public function students()
     {
         return Student::query()
+            ->with(['courseAssignments'])
             ->when($this->search !== '', function ($query) {
                 $query->where(function ($q) {
                     $q->where('student_number', 'like', "%{$this->search}%")
@@ -114,7 +115,7 @@ new #[Title('Students')] class extends Component {
         abort_if($this->isTeacher, 403);
         $this->resetForm();
         $this->start_date = now()->toDateString();
-        $this->student_number = 'ST-'.str_pad((string) (Student::max('student_id') + 1), 4, '0', STR_PAD_LEFT);
+        $this->student_number = 'AP'.(10000 + ((int) Student::max('student_id') + 1));
         $this->showFormModal = true;
     }
 
@@ -296,15 +297,13 @@ new #[Title('Students')] class extends Component {
                         <th class="px-4 py-3">{{ __('Type') }}</th>
                         <th class="px-4 py-3">{{ __('Phone & Contact') }}</th>
                         <th class="px-4 py-3">{{ __('Course Studying') }}</th>
-                        <th class="px-4 py-3">{{ __('Teacher Assigned') }}</th>
                         <th class="px-4 py-3">{{ __('Duration') }}</th>
-                        @if (! $this->isTeacher)
-                            <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
-                        @endif
+                        <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                     @forelse ($this->students as $student)
+                        @php($linkedLeadId = $student->courseAssignments->firstWhere('lead_id', '!=', null)?->lead_id)
                         <tr wire:key="student-{{ $student->student_id }}" class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
                             <td class="px-4 py-3 font-mono text-xs font-medium text-zinc-900 dark:text-white">{{ $student->student_number }}</td>
                             <td class="px-4 py-3">
@@ -328,24 +327,39 @@ new #[Title('Students')] class extends Component {
                                 <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $student->contact_person ?: '—' }}</div>
                             </td>
                             <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300">{{ $student->course_studying }}</td>
-                            <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300">{{ $student->teacher_assigned ?: '—' }}</td>
                             <td class="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
                                 {{ $student->start_date?->format('Y-m-d') ?: '—' }}
                                 &rarr;
                                 {{ $student->end_date?->format('Y-m-d') ?: 'Ongoing' }}
                             </td>
-                            @if (! $this->isTeacher)
-                                <td class="px-4 py-3 text-right">
+                            <td class="px-4 py-3 text-right">
+                                @if ($this->isTeacher)
+                                    @if ($linkedLeadId)
+                                        <div class="inline-flex items-center gap-2">
+                                            <button type="button" onclick="Livewire.dispatch('open-teacher-activity-history-modal', { leadId: {{ $linkedLeadId }} })" title="{{ __('Recent Activities') }}" aria-label="{{ __('Recent Activities') }}" class="cursor-pointer inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
+                                                <flux:icon name="clock" class="size-4" />
+                                            </button>
+                                            <button type="button" onclick="Livewire.dispatch('open-teacher-activity-modal', { leadId: {{ $linkedLeadId }} })" class="cursor-pointer inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-200 dark:bg-orange-500/15 dark:text-orange-300">
+                                                {{ __('Update Activity') }}
+                                            </button>
+                                            <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $linkedLeadId }} })" class="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs transition hover:bg-emerald-700">
+                                                {{ __('Booking details') }}
+                                            </button>
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-zinc-400">—</span>
+                                    @endif
+                                @else
                                     <div class="inline-flex items-center gap-1.5">
                                         <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $student->student_id }})">{{ __('Edit') }}</flux:button>
                                         <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $student->student_id }})">{{ __('Delete') }}</flux:button>
                                     </div>
-                                </td>
-                            @endif
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $this->isTeacher ? 7 : 8 }}" class="px-6 py-14 text-center">
+                            <td colspan="7" class="px-6 py-14 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
                                     <span class="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
                                         <flux:icon name="academic-cap" class="size-6" />
@@ -442,5 +456,10 @@ new #[Title('Students')] class extends Component {
             </div>
         </div>
     </flux:modal>
+    @endif
+
+    @if ($this->isTeacher)
+        <livewire:teacher-lead-updater />
+        <livewire:teacher-activity-updater />
     @endif
 </div>

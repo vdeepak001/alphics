@@ -96,6 +96,7 @@ class Lead extends Model
             ?? Student::query()->where('student_phone_no', $this->student_phone_no)->first();
 
         $studentPayload = [
+            'student_number' => $this->lead_number,
             'student_phone_no' => $this->student_phone_no,
             'student_name' => $this->student_name ?: $this->student_phone_no,
             'student_class' => $this->student_class,
@@ -109,7 +110,6 @@ class Lead extends Model
         if ($student) {
             $student->update($studentPayload);
         } else {
-            $studentPayload['student_number'] = 'ST-'.str_pad((string) ((int) Student::max('student_id') + 1), 4, '0', STR_PAD_LEFT);
             $studentPayload['start_date'] = now()->toDateString();
             $student = Student::create($studentPayload);
         }
