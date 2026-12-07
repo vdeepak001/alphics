@@ -74,7 +74,6 @@ new class extends Component {
 
         $validated = $this->validate([
             'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'feedbacks' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -82,15 +81,8 @@ new class extends Component {
             $assignment = CourseAssigned::findOrFail($this->assignmentId);
             $assignment->update([
                 'start_date' => $validated['start_date'] ?: null,
-                'end_date' => $validated['end_date'] ?: null,
                 'feedbacks' => $validated['feedbacks'] ?: null,
             ]);
-
-            if ($validated['end_date'] && $assignment->student && $assignment->student->course_studying === $assignment->course_name) {
-                $assignment->student->update([
-                    'end_date' => $validated['end_date'],
-                ]);
-            }
         }
 
         $this->showModal = false;
@@ -118,7 +110,7 @@ new class extends Component {
                     {{ __('Class Schedule') }}
                 </p>
 
-                <div class="grid gap-4 sm:grid-cols-4">
+                <div class="flex flex-wrap items-start justify-between gap-6">
                     <div>
                         <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ __('From Time') }}</p>
                         <p class="mt-0.5 text-sm font-semibold text-emerald-950 dark:text-white">{{ $class_from_time }}</p>
@@ -127,7 +119,7 @@ new class extends Component {
                         <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ __('To Time') }}</p>
                         <p class="mt-0.5 text-sm font-semibold text-emerald-950 dark:text-white">{{ $class_to_time }}</p>
                     </div>
-                    <div class="sm:col-span-2">
+                    <div>
                         <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ __('Planned Days') }}</p>
                         <div class="mt-1 flex flex-wrap gap-1.5">
                             @forelse ($class_days as $day)
@@ -140,10 +132,9 @@ new class extends Component {
                 </div>
             </div>
 
-            <!-- Activity / Completion Fields -->
-            <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="start_date" type="date" :label="__('Start Date')" />
-                <flux:input wire:model="end_date" type="date" :label="__('End Date (When Completing)')" />
+            <!-- Activity Fields -->
+            <div>
+                <flux:input wire:model="start_date" type="date" :label="__('Activity Date')" />
             </div>
 
             <flux:textarea wire:model="feedbacks" :label="__('Feedbacks')" rows="3" placeholder="{{ __('Enter progress notes or course completion feedback...') }}" />
