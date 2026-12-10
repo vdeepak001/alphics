@@ -67,25 +67,24 @@
             }
 
             $monthStart = $chartDay->copy()->startOfMonth();
-            $monthEnd = $chartDay->copy()->endOfMonth();
+            $monthEnd = $monthStart->copy()->endOfMonth();
             $countsByDay = \App\Models\Lead::query()
                 ->whereBetween('lead_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->selectRaw('lead_date, COUNT(*) as aggregate')
                 ->groupBy('lead_date')
                 ->pluck('aggregate', 'lead_date')
-                ->mapWithKeys(fn ($total, $day) => [\Illuminate\Support\Carbon::parse($day)->toDateString() => (int) $total])
+                ->mapWithKeys(fn ($total, $day) => [\Illuminate\Support\Carbon::parse((string) $day)->toDateString() => (int) $total])
                 ->all();
 
-            $cursor = $monthStart->copy();
-            while ($cursor->lte($monthEnd)) {
-                $key = $cursor->toDateString();
+            for ($dayNumber = 1; $dayNumber <= $monthStart->daysInMonth; $dayNumber++) {
+                $date = $monthStart->copy()->day($dayNumber);
+                $key = $date->toDateString();
                 $dailyLeadChart[] = [
                     'date' => $key,
-                    'day' => $cursor->format('j'),
+                    'day' => (string) $dayNumber,
                     'count' => (int) ($countsByDay[$key] ?? 0),
                     'selected' => $key === $chartDay->toDateString(),
                 ];
-                $cursor->addDay();
             }
 
             $chartMax = max(1, ...array_column($dailyLeadChart, 'count'));
