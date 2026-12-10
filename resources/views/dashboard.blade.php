@@ -138,7 +138,8 @@
             </a>
         </div>
 
-        <!-- Two-Column Insights -->
+        <!-- Two-Column Insights (hidden for Super Admin) -->
+        @unless (auth()->user()?->isSuperAdmin())
         <div class="grid gap-6 lg:grid-cols-12">
             <!-- Left Panel: Recent Leads (Open/Block/Demo for Sales/Admin, Block/Demo for Teacher) -->
             <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
@@ -316,6 +317,7 @@
                 </div>
             @endif
         </div>
+        @endunless
 
         @if ($isTeacher)
             <livewire:teacher-lead-updater />
