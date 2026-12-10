@@ -86,4 +86,43 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('LD-0002');
     }
+
+    public function test_super_admin_dashboard_shows_leads_for_the_selected_date(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $today = now()->toDateString();
+
+        Lead::create([
+            'lead_number' => 'LD-0101',
+            'lead_date' => $today,
+            'student_phone_no' => '9000000001',
+            'student_name' => 'Chart Lead',
+            'status' => 'open',
+        ]);
+        Lead::create([
+            'lead_number' => 'LD-0102',
+            'lead_date' => $today,
+            'student_phone_no' => '9000000002',
+            'student_name' => 'Booked Lead',
+            'status' => 'booked',
+        ]);
+        Lead::create([
+            'lead_number' => 'LD-0103',
+            'lead_date' => now()->subDay()->toDateString(),
+            'student_phone_no' => '9000000003',
+            'student_name' => 'Yesterday Lead',
+            'status' => 'demo',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard', ['leads_chart_date' => $today]))
+            ->assertOk()
+            ->assertSee('Leads by date')
+            ->assertSee('Leads on '.now()->format('d/m/Y'))
+            ->assertSee(now()->format('d/m/Y').': 2', false)
+            ->assertSee(now()->subDay()->format('d/m/Y').': 1', false)
+            ->assertSee('Open')
+            ->assertSee('Booked')
+            ->assertDontSee('Recent Leads');
+    }
 }

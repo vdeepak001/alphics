@@ -38,6 +38,77 @@
                 ->orderByDesc('lead_id')
                 ->get()
             : collect();
+
+        $isSuperAdmin = auth()->user()?->isSuperAdmin() ?? false;
+        $chartDay = now()->startOfDay();
+        $leadStatusChart = [];
+        $dailyLeadChart = [];
+        $leadsOnChartDate = 0;
+        $leadsInChartMonth = 0;
+        $chartMax = 1;
+        $leadStatusStyles = [
+            'open' => ['bar' => 'bg-sky-500', 'dot' => 'bg-sky-500'],
+            'call_later' => ['bar' => 'bg-amber-500', 'dot' => 'bg-amber-500'],
+            'not_interested' => ['bar' => 'bg-zinc-400', 'dot' => 'bg-zinc-400'],
+            'block' => ['bar' => 'bg-rose-500', 'dot' => 'bg-rose-500'],
+            'demo' => ['bar' => 'bg-purple-600', 'dot' => 'bg-purple-600'],
+            'booked' => ['bar' => 'bg-emerald-500', 'dot' => 'bg-emerald-500'],
+        ];
+
+        if ($isSuperAdmin) {
+            $leadsChartDateInput = request()->string('leads_chart_date')->toString();
+
+            try {
+                $chartDay = $leadsChartDateInput !== ''
+                    ? \Illuminate\Support\Carbon::parse($leadsChartDateInput)->startOfDay()
+                    : now()->startOfDay();
+            } catch (\Throwable) {
+                $chartDay = now()->startOfDay();
+            }
+
+            $monthStart = $chartDay->copy()->startOfMonth();
+            $monthEnd = $chartDay->copy()->endOfMonth();
+            $countsByDay = \App\Models\Lead::query()
+                ->whereBetween('lead_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                ->selectRaw('lead_date, COUNT(*) as aggregate')
+                ->groupBy('lead_date')
+                ->pluck('aggregate', 'lead_date')
+                ->mapWithKeys(fn ($total, $day) => [\Illuminate\Support\Carbon::parse($day)->toDateString() => (int) $total])
+                ->all();
+
+            $cursor = $monthStart->copy();
+            while ($cursor->lte($monthEnd)) {
+                $key = $cursor->toDateString();
+                $dailyLeadChart[] = [
+                    'date' => $key,
+                    'day' => $cursor->format('j'),
+                    'count' => (int) ($countsByDay[$key] ?? 0),
+                    'selected' => $key === $chartDay->toDateString(),
+                ];
+                $cursor->addDay();
+            }
+
+            $chartMax = max(1, ...array_column($dailyLeadChart, 'count'));
+            $leadsInChartMonth = array_sum(array_column($dailyLeadChart, 'count'));
+
+            $statusRows = \App\Models\Lead::query()
+                ->whereDate('lead_date', $chartDay->toDateString())
+                ->selectRaw('status, COUNT(*) as aggregate')
+                ->groupBy('status')
+                ->pluck('aggregate', 'status');
+            $leadsOnChartDate = (int) $statusRows->sum();
+
+            foreach (\App\Models\Lead::STATUSES as $status => $label) {
+                $count = (int) ($statusRows[$status] ?? 0);
+                $leadStatusChart[] = [
+                    'label' => $label,
+                    'count' => $count,
+                    'percent' => $leadsOnChartDate > 0 ? (int) round($count / $leadsOnChartDate * 100) : 0,
+                    'bar' => $leadStatusStyles[$status]['bar'] ?? 'bg-zinc-500',
+                    'dot' => $leadStatusStyles[$status]['dot'] ?? 'bg-zinc-500',
+                ];
+            }
+        }
     @endphp
 
     <div class="space-y-6">
@@ -138,8 +209,103 @@
             </a>
         </div>
 
+        @if ($isSuperAdmin)
+            <div class="grid gap-6 lg:grid-cols-12">
+                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        <div>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads by date') }}</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ $chartDay->format('F Y') }}
+                                · {{ __(':count leads this month', ['count' => $leadsInChartMonth]) }}
+                            </p>
+                        </div>
+                        <form method="GET" action="{{ route('dashboard') }}">
+                            <input
+                                type="date"
+                                name="leads_chart_date"
+                                value="{{ $chartDay->toDateString() }}"
+                                onchange="this.form.submit()"
+                                aria-label="{{ __('Select lead date') }}"
+                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                            />
+                        </form>
+                    </div>
+                    <div class="overflow-x-auto px-6 py-5">
+                        <div class="flex h-56 min-w-[36rem] items-stretch gap-1">
+                            @foreach ($dailyLeadChart as $day)
+                                <a
+                                    href="{{ route('dashboard', ['leads_chart_date' => $day['date']]) }}"
+                                    wire:navigate
+                                    title="{{ \Illuminate\Support\Carbon::parse($day['date'])->format('d/m/Y') }}: {{ $day['count'] }}"
+                                    @class([
+                                        'group flex min-w-0 flex-1 flex-col rounded-lg px-0.5 py-1 transition',
+                                        'bg-indigo-50 dark:bg-indigo-500/10' => $day['selected'],
+                                        'hover:bg-zinc-50 dark:hover:bg-zinc-800/60' => ! $day['selected'],
+                                    ])
+                                >
+                                    <span @class([
+                                        'h-4 text-center text-[10px] font-semibold',
+                                        'text-indigo-700 dark:text-indigo-300' => $day['selected'],
+                                        'text-zinc-500 dark:text-zinc-400' => ! $day['selected'],
+                                    ])>{{ $day['count'] > 0 ? $day['count'] : '' }}</span>
+                                    <span class="flex min-h-0 flex-1 items-end">
+                                        <span @class([
+                                            'block w-full rounded-t',
+                                            'bg-indigo-600' => $day['selected'] && $day['count'] > 0,
+                                            'bg-indigo-400 group-hover:bg-indigo-500' => ! $day['selected'] && $day['count'] > 0,
+                                            'bg-zinc-200 dark:bg-zinc-700' => $day['count'] === 0,
+                                        ]) style="height: {{ $day['count'] === 0 ? 4 : max(8, (int) round($day['count'] / $chartMax * 100)) }}%"></span>
+                                    </span>
+                                    <span @class([
+                                        'mt-2 h-4 text-center text-[10px]',
+                                        'font-semibold text-indigo-700 dark:text-indigo-300' => $day['selected'],
+                                        'text-zinc-400' => ! $day['selected'],
+                                    ])>{{ $day['day'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        <div>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads on :date', ['date' => $chartDay->format('d/m/Y')]) }}</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Split by status for the selected lead date') }}</p>
+                        </div>
+                        <span class="inline-flex min-w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-lg font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+                            {{ $leadsOnChartDate }}
+                        </span>
+                    </div>
+                    <div class="space-y-4 px-6 py-5">
+                        @foreach ($leadStatusChart as $status)
+                            <div>
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="inline-flex items-center gap-2 font-medium text-zinc-700 dark:text-zinc-200">
+                                        <span class="size-2 rounded-full {{ $status['dot'] }}"></span>
+                                        {{ __($status['label']) }}
+                                    </span>
+                                    <span class="font-semibold text-zinc-950 dark:text-white">
+                                        {{ $status['count'] }}
+                                        <span class="font-normal text-zinc-400">({{ $status['percent'] }}%)</span>
+                                    </span>
+                                </div>
+                                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                    <div class="h-full rounded-full {{ $status['bar'] }}" style="width: {{ $status['percent'] }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                        @if ($leadsOnChartDate === 0)
+                            <p class="text-center text-sm text-zinc-500 dark:text-zinc-400">{{ __('No leads recorded on this date.') }}</p>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <!-- Two-Column Insights (hidden for Super Admin) -->
-        @unless (auth()->user()?->isSuperAdmin())
+        @unless ($isSuperAdmin)
         <div class="grid gap-6 lg:grid-cols-12">
             <!-- Left Panel: Recent Leads (Open/Block/Demo for Sales/Admin, Block/Demo for Teacher) -->
             <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
