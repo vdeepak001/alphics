@@ -230,40 +230,62 @@
                             />
                         </form>
                     </div>
-                    <div class="overflow-x-auto px-6 py-5">
-                        <div class="flex h-56 min-w-[36rem] items-stretch gap-1">
-                            @foreach ($dailyLeadChart as $day)
-                                <a
-                                    href="{{ route('dashboard', ['leads_chart_date' => $day['date']]) }}"
-                                    wire:navigate
-                                    title="{{ \Illuminate\Support\Carbon::parse($day['date'])->format('d/m/Y') }}: {{ $day['count'] }}"
-                                    @class([
-                                        'group flex min-w-0 flex-1 flex-col rounded-lg px-0.5 py-1 transition',
-                                        'bg-indigo-50 dark:bg-indigo-500/10' => $day['selected'],
-                                        'hover:bg-zinc-50 dark:hover:bg-zinc-800/60' => ! $day['selected'],
-                                    ])
-                                >
-                                    <span @class([
-                                        'h-4 text-center text-[10px] font-semibold',
-                                        'text-indigo-700 dark:text-indigo-300' => $day['selected'],
-                                        'text-zinc-500 dark:text-zinc-400' => ! $day['selected'],
-                                    ])>{{ $day['count'] > 0 ? $day['count'] : '' }}</span>
-                                    <span class="flex min-h-0 flex-1 items-end">
-                                        <span @class([
-                                            'block w-full rounded-t',
-                                            'bg-indigo-600' => $day['selected'] && $day['count'] > 0,
-                                            'bg-indigo-400 group-hover:bg-indigo-500' => ! $day['selected'] && $day['count'] > 0,
-                                            'bg-zinc-200 dark:bg-zinc-700' => $day['count'] === 0,
-                                        ]) style="height: {{ $day['count'] === 0 ? 4 : max(8, (int) round($day['count'] / $chartMax * 100)) }}%"></span>
-                                    </span>
-                                    <span @class([
-                                        'mt-2 h-4 text-center text-[10px]',
-                                        'font-semibold text-indigo-700 dark:text-indigo-300' => $day['selected'],
-                                        'text-zinc-400' => ! $day['selected'],
-                                    ])>{{ $day['day'] }}</span>
+                    <div class="px-4 py-4 sm:px-6">
+                        @php
+                            $plot = ['width' => 640, 'height' => 220, 'left' => 36, 'right' => 12, 'top' => 20, 'bottom' => 28];
+                            $plotWidth = $plot['width'] - $plot['left'] - $plot['right'];
+                            $plotHeight = $plot['height'] - $plot['top'] - $plot['bottom'];
+                            $pointCount = count($dailyLeadChart);
+                            $linePoints = [];
+                            foreach ($dailyLeadChart as $index => $day) {
+                                $x = $plot['left'] + ($pointCount <= 1 ? $plotWidth / 2 : ($index / ($pointCount - 1)) * $plotWidth);
+                                $y = $plot['top'] + $plotHeight - (($day['count'] / $chartMax) * $plotHeight);
+                                $linePoints[] = array_merge($day, [
+                                    'x' => round($x, 1),
+                                    'y' => round($y, 1),
+                                ]);
+                            }
+                            $linePath = collect($linePoints)->map(fn ($point) => $point['x'].','.$point['y'])->implode(' ');
+                            $baseline = $plot['top'] + $plotHeight;
+                            $areaPath = $linePoints === []
+                                ? ''
+                                : $linePoints[0]['x'].','.$baseline.' '.$linePath.' '.$linePoints[array_key_last($linePoints)]['x'].','.$baseline;
+                            $yTicks = array_values(array_unique([0, (int) round($chartMax / 2), $chartMax]));
+                            sort($yTicks);
+                        @endphp
+                        <svg viewBox="0 0 {{ $plot['width'] }} {{ $plot['height'] }}" class="h-56 w-full" role="img" aria-label="{{ __('Leads by date') }}">
+                            @foreach ($yTicks as $tick)
+                                @php
+                                    $tickY = round($plot['top'] + $plotHeight - (($tick / $chartMax) * $plotHeight), 1);
+                                @endphp
+                                <line x1="{{ $plot['left'] }}" y1="{{ $tickY }}" x2="{{ $plot['width'] - $plot['right'] }}" y2="{{ $tickY }}" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1" />
+                                <text x="0" y="{{ $tickY + 3 }}" class="fill-zinc-400" font-size="10">{{ $tick }}</text>
+                            @endforeach
+
+                            @if ($areaPath !== '')
+                                <polygon points="{{ $areaPath }}" class="fill-indigo-500/15" />
+                                <polyline points="{{ $linePath }}" fill="none" class="stroke-indigo-500" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                            @endif
+
+                            @foreach ($linePoints as $point)
+                                <a href="{{ route('dashboard', ['leads_chart_date' => $point['date']]) }}">
+                                    <title>{{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}: {{ $point['count'] }}</title>
+                                    @if ($point['selected'])
+                                        <line x1="{{ $point['x'] }}" y1="{{ $plot['top'] }}" x2="{{ $point['x'] }}" y2="{{ $baseline }}" class="stroke-indigo-300 dark:stroke-indigo-500/50" stroke-width="1" stroke-dasharray="3 3" />
+                                    @endif
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="10" fill="transparent" />
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="{{ $point['selected'] ? 4.5 : 3 }}" @class([
+                                        'fill-indigo-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
+                                        'fill-indigo-500' => ! $point['selected'] && $point['count'] > 0,
+                                        'fill-zinc-300 dark:fill-zinc-600' => ! $point['selected'] && $point['count'] === 0,
+                                    ]) stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
+                                    <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}" text-anchor="middle" font-size="9" @class([
+                                        'fill-indigo-600 font-semibold' => $point['selected'],
+                                        'fill-zinc-400' => ! $point['selected'],
+                                    ])>{{ $point['day'] }}</text>
                                 </a>
                             @endforeach
-                        </div>
+                        </svg>
                     </div>
                 </div>
 
