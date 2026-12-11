@@ -801,7 +801,8 @@
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                         @forelse ($teacherOccupation as $teacherRow)
-                            <div
+                            <a href="{{ route('students.index', ['status' => 'booked', 'teacher' => $teacherRow['name']]) }}"
+                                wire:navigate
                                 class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
                                 <span class="truncate font-medium text-zinc-900 dark:text-white">
                                     {{ $teacherRow['name'] }}
@@ -810,7 +811,7 @@
                                     class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
                                     {{ $teacherRow['count'] }}
                                 </span>
-                            </div>
+                            </a>
                         @empty
                             <div class="px-6 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
                                 {{ __('No teachers found.') }}
