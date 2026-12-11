@@ -601,20 +601,56 @@
                                 'width' => 640,
                                 'height' => 240,
                                 'left' => 36,
-                                'right' => 12,
-                                'top' => 20,
-                                'bottom' => 28,
+                                'right' => 28,
+                                'top' => 26,
+                                'bottom' => 34,
                             ];
                             $srcWidth = $srcPlot['width'] - $srcPlot['left'] - $srcPlot['right'];
                             $srcHeight = $srcPlot['height'] - $srcPlot['top'] - $srcPlot['bottom'];
-                            $srcMax = max(1, $sourceDailyMax ?? 1);
+                            $srcMax = max(1, ...array_column($leadSourceChart, 'count'));
                             $srcTicks = array_values(array_unique([0, (int) round($srcMax / 2), $srcMax]));
                             sort($srcTicks);
-                            $srcDaysCount = $sourceMonth->daysInMonth;
+                            $srcCount = count($leadSourceChart);
                             $srcBaseline = $srcPlot['top'] + $srcHeight;
+                            $srcPoints = [];
+                            foreach ($leadSourceChart as $idx => $sourceItem) {
+                                $px = round(
+                                    $srcPlot['left'] + ($srcCount <= 1 ? $srcWidth / 2 : ($idx / ($srcCount - 1)) * $srcWidth),
+                                    1,
+                                );
+                                $py = round(
+                                    $srcPlot['top'] + $srcHeight - ($sourceItem['count'] / $srcMax) * $srcHeight,
+                                    1,
+                                );
+                                $srcPoints[] = array_merge($sourceItem, ['x' => $px, 'y' => $py]);
+                            }
+                            $srcCurvePath = '';
+                            $srcAreaPath = '';
+                            foreach ($srcPoints as $i => $pt) {
+                                if ($i === 0) {
+                                    $srcCurvePath = 'M '.$pt['x'].' '.$pt['y'];
+                                    $srcAreaPath = 'M '.$pt['x'].' '.$srcBaseline.' L '.$pt['x'].' '.$pt['y'];
+                                } else {
+                                    $prev = $srcPoints[$i - 1];
+                                    $cx = round(($prev['x'] + $pt['x']) / 2, 1);
+                                    $seg = ' C '.$cx.' '.$prev['y'].', '.$cx.' '.$pt['y'].', '.$pt['x'].' '.$pt['y'];
+                                    $srcCurvePath .= $seg;
+                                    $srcAreaPath .= $seg;
+                                }
+                            }
+                            if ($srcPoints !== []) {
+                                $lastPt = $srcPoints[array_key_last($srcPoints)];
+                                $srcAreaPath .= ' L '.$lastPt['x'].' '.$srcBaseline.' Z';
+                            }
                         @endphp
                         <svg viewBox="0 0 {{ $srcPlot['width'] }} {{ $srcPlot['height'] }}" class="h-64 w-full"
                             role="img" aria-label="{{ __('Lead Source') }}">
+                            <defs>
+                                <linearGradient id="leadSourceAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.22" />
+                                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.02" />
+                                </linearGradient>
+                            </defs>
                             @foreach ($srcTicks as $tick)
                                 @php
                                     $tickY = round($srcPlot['top'] + $srcHeight - ($tick / $srcMax) * $srcHeight, 1);
@@ -627,82 +663,31 @@
                                     font-size="10">{{ $tick }}</text>
                             @endforeach
 
-                            @for ($dayIdx = 0; $dayIdx < $srcDaysCount; $dayIdx++)
-                                @php
-                                    $dayX = round(
-                                        $srcPlot['left'] +
-                                            ($srcDaysCount <= 1
-                                                ? $srcWidth / 2
-                                                : ($dayIdx / ($srcDaysCount - 1)) * $srcWidth),
-                                        1,
-                                    );
-                                @endphp
-                                <text x="{{ $dayX }}" y="{{ $srcPlot['height'] - 8 }}" text-anchor="middle"
-                                    font-size="9" fill="#a1a1aa">{{ $dayIdx + 1 }}</text>
-                            @endfor
+                            @if ($srcAreaPath !== '')
+                                <path d="{{ $srcAreaPath }}" fill="url(#leadSourceAreaGrad)" />
+                                <path d="{{ $srcCurvePath }}" fill="none" stroke="#10b981" stroke-width="2.5"
+                                    stroke-linecap="round" />
+                            @endif
 
-                            @foreach ($leadSourceChart as $sourceItem)
-                                @php
-                                    $pts = [];
-                                    foreach ($sourceItem['daily'] as $idx => $dPoint) {
-                                        $px = round(
-                                            $srcPlot['left'] +
-                                                ($srcDaysCount <= 1
-                                                    ? $srcWidth / 2
-                                                    : ($idx / ($srcDaysCount - 1)) * $srcWidth),
-                                            1,
-                                        );
-                                        $py = round(
-                                            $srcPlot['top'] + $srcHeight - ($dPoint['count'] / $srcMax) * $srcHeight,
-                                            1,
-                                        );
-                                        $pts[] = [
-                                            'x' => $px,
-                                            'y' => $py,
-                                            'count' => $dPoint['count'],
-                                            'date' => $dPoint['date'],
-                                        ];
-                                    }
-                                    $smoothPath = '';
-                                    foreach ($pts as $i => $pt) {
-                                        if ($i === 0) {
-                                            $smoothPath = 'M ' . $pt['x'] . ' ' . $pt['y'];
-                                        } else {
-                                            $prev = $pts[$i - 1];
-                                            $cx = round(($prev['x'] + $pt['x']) / 2, 1);
-                                            $smoothPath .=
-                                                ' C ' .
-                                                $cx .
-                                                ' ' .
-                                                $prev['y'] .
-                                                ', ' .
-                                                $cx .
-                                                ' ' .
-                                                $pt['y'] .
-                                                ', ' .
-                                                $pt['x'] .
-                                                ' ' .
-                                                $pt['y'];
-                                        }
-                                    }
-                                @endphp
-                                @if ($smoothPath !== '')
-                                    <path d="{{ $smoothPath }}" fill="none" stroke="{{ $sourceItem['hex'] }}"
-                                        stroke-width="2" stroke-linecap="round"
-                                        opacity="{{ $sourceItem['count'] > 0 ? '0.95' : '0.3' }}">
-                                        <title>{{ $sourceItem['label'] }} ({{ $sourceItem['count'] }})</title>
-                                    </path>
-                                @endif
-                                @foreach ($pts as $pt)
+                            @foreach ($srcPoints as $pt)
+                                <g>
+                                    <title>{{ $pt['label'] }}: {{ $pt['count'] }} ({{ $pt['percent'] }}%)</title>
+                                    <line x1="{{ $pt['x'] }}" y1="{{ $srcPlot['top'] }}"
+                                        x2="{{ $pt['x'] }}" y2="{{ $srcBaseline }}"
+                                        stroke="#e4e4e7" class="stroke-zinc-200/80 dark:stroke-zinc-700/60"
+                                        stroke-width="1" stroke-dasharray="3 3" />
+                                    <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}"
+                                        r="{{ $pt['count'] > 0 ? 5.5 : 4 }}"
+                                        fill="{{ $pt['count'] > 0 ? $pt['hex'] : '#d4d4d8' }}"
+                                        stroke="#ffffff" stroke-width="2" />
                                     @if ($pt['count'] > 0)
-                                        <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="3.5"
-                                            fill="{{ $sourceItem['hex'] }}" stroke="#ffffff" stroke-width="1.5">
-                                            <title>{{ $sourceItem['label'] }}
-                                                ({{ \Illuminate\Support\Carbon::parse($pt['date'])->format('d/m/Y') }}):
-                                                {{ $pt['count'] }}</title>
-                                        </circle>
+                                        <text x="{{ $pt['x'] }}" y="{{ $pt['y'] - 10 }}"
+                                            text-anchor="middle" font-size="11" font-weight="600"
+                                            fill="{{ $pt['hex'] }}">{{ $pt['count'] }}</text>
                                     @endif
-                                @endforeach
+                                    <text x="{{ $pt['x'] }}" y="{{ $srcPlot['height'] - 10 }}"
+                                        text-anchor="middle" font-size="10" fill="#71717a">{{ $pt['label'] }}</text>
+                                </g>
                             @endforeach
                         </svg>
                         @if ($leadsInSourceMonth === 0)
