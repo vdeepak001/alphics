@@ -41,6 +41,7 @@
 
         $isSuperAdmin = auth()->user()?->isSuperAdmin() ?? false;
         $chartDay = now()->startOfDay();
+        $chartMonth = $chartDay->copy()->startOfMonth();
         $leadStatusChart = [];
         $dailyLeadChart = [];
         $leadsOnChartDate = 0;
@@ -58,6 +59,7 @@
 
         if ($isSuperAdmin) {
             $leadsChartDateInput = request()->string('leads_chart_date')->toString();
+            $leadsChartMonthInput = request()->string('leads_chart_month')->toString();
 
             try {
                 $chartDay = $leadsChartDateInput !== ''
@@ -67,7 +69,15 @@
                 $chartDay = now()->startOfDay();
             }
 
-            $monthStart = $chartDay->copy()->startOfMonth();
+            try {
+                $chartMonth = $leadsChartMonthInput !== ''
+                    ? \Illuminate\Support\Carbon::createFromFormat('Y-m', $leadsChartMonthInput)->startOfMonth()
+                    : $chartDay->copy()->startOfMonth();
+            } catch (\Throwable) {
+                $chartMonth = $chartDay->copy()->startOfMonth();
+            }
+
+            $monthStart = $chartMonth->copy()->startOfMonth();
             $monthEnd = $monthStart->copy()->endOfMonth();
             $countsByDay = \App\Models\Lead::query()
                 ->whereBetween('lead_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
@@ -227,17 +237,18 @@
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads by date') }}</h2>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                {{ $chartDay->format('F Y') }}
+                                {{ $chartMonth->format('F Y') }}
                                 · {{ __(':count leads this month', ['count' => $leadsInChartMonth]) }}
                             </p>
                         </div>
                         <form method="GET" action="{{ route('dashboard') }}">
+                            <input type="hidden" name="leads_chart_date" value="{{ $chartDay->toDateString() }}" />
                             <input
-                                type="date"
-                                name="leads_chart_date"
-                                value="{{ $chartDay->toDateString() }}"
+                                type="month"
+                                name="leads_chart_month"
+                                value="{{ $chartMonth->format('Y-m') }}"
                                 onchange="this.form.submit()"
-                                aria-label="{{ __('Select lead date') }}"
+                                aria-label="{{ __('Select month and year') }}"
                                 class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                             />
                         </form>
@@ -290,7 +301,7 @@
                             @endif
 
                             @foreach ($linePoints as $point)
-                                <a href="{{ route('dashboard', ['leads_chart_date' => $point['date']]) }}">
+                                <a href="{{ route('dashboard', ['leads_chart_month' => $chartMonth->format('Y-m'), 'leads_chart_date' => $point['date']]) }}">
                                     <title>{{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}: {{ $point['count'] }} {{ __('leads') }}, {{ $point['booked_count'] }} {{ __('booked') }}</title>
                                     @if ($point['selected'])
                                         <line x1="{{ $point['x'] }}" y1="{{ $plot['top'] }}" x2="{{ $point['x'] }}" y2="{{ $baseline }}" class="stroke-indigo-300 dark:stroke-indigo-500/50" stroke-width="1" stroke-dasharray="3 3" />
@@ -317,14 +328,27 @@
                 </div>
 
                 <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-                    <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads on :date', ['date' => $chartDay->format('d/m/Y')]) }}</h2>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Split by status for the selected lead date') }}</p>
                         </div>
-                        <span class="inline-flex min-w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-lg font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
-                            {{ $leadsOnChartDate }}
-                        </span>
+                        <div class="flex items-center gap-2.5">
+                            <form method="GET" action="{{ route('dashboard') }}">
+                                <input type="hidden" name="leads_chart_month" value="{{ $chartMonth->format('Y-m') }}" />
+                                <input
+                                    type="date"
+                                    name="leads_chart_date"
+                                    value="{{ $chartDay->toDateString() }}"
+                                    onchange="this.form.submit()"
+                                    aria-label="{{ __('Select lead date') }}"
+                                    class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                                />
+                            </form>
+                            <span class="inline-flex min-w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-lg font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+                                {{ $leadsOnChartDate }}
+                            </span>
+                        </div>
                     </div>
                     <div class="space-y-5 px-6 pt-7 pb-6">
                         @foreach ($leadStatusChart as $status)
