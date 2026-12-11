@@ -395,6 +395,15 @@ new #[Title('Students')] class extends Component {
                                         @endif
                                     @else
                                         <div class="inline-flex items-center gap-1.5">
+                                            @if ($linkedLeadId)
+                                                <button type="button"
+                                                    onclick="Livewire.dispatch('open-teacher-activity-history-modal', { leadId: {{ $linkedLeadId }} })"
+                                                    title="{{ __('Recent Activities') }}"
+                                                    aria-label="{{ __('Recent Activities') }}"
+                                                    class="cursor-pointer inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
+                                                    <flux:icon name="clock" class="size-4" />
+                                                </button>
+                                            @endif
                                             <flux:button size="sm" variant="filled"
                                                 wire:click="openEdit({{ $student->student_id }})">{{ __('Edit') }}
                                             </flux:button>
@@ -521,6 +530,9 @@ new #[Title('Students')] class extends Component {
 
     @if ($this->isTeacher)
         <livewire:teacher-lead-updater />
+    @endif
+
+    @if ($this->isTeacher || $this->canManageStudents)
         <livewire:teacher-activity-updater />
     @endif
 </div>

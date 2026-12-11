@@ -441,7 +441,10 @@
                                 role="img" aria-label="{{ __('Leads by date') }}">
                                 @foreach ($yTicks as $tick)
                                     @php
-                                        $tickY = round($plot['top'] + $plotHeight - ($tick / $chartMax) * $plotHeight, 1);
+                                        $tickY = round(
+                                            $plot['top'] + $plotHeight - ($tick / $chartMax) * $plotHeight,
+                                            1,
+                                        );
                                     @endphp
                                     <line x1="{{ $plot['left'] }}" y1="{{ $tickY }}"
                                         x2="{{ $plot['width'] - $plot['right'] }}" y2="{{ $tickY }}"
@@ -464,17 +467,29 @@
                                     @php
                                         $hoverPayload = [
                                             'xPercent' => round(($point['x'] / $plot['width']) * 100, 2),
-                                            'date' => \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y'),
+                                            'date' => \Illuminate\Support\Carbon::parse($point['date'])->format(
+                                                'd/m/Y',
+                                            ),
                                             'items' => [
-                                                ['label' => __('Total Leads'), 'count' => $point['count'], 'hex' => '#6366f1'],
-                                                ['label' => __('Booked'), 'count' => $point['booked_count'], 'hex' => '#10b981'],
+                                                [
+                                                    'label' => __('Total Leads'),
+                                                    'count' => $point['count'],
+                                                    'hex' => '#6366f1',
+                                                ],
+                                                [
+                                                    'label' => __('Booked'),
+                                                    'count' => $point['booked_count'],
+                                                    'hex' => '#10b981',
+                                                ],
                                             ],
                                         ];
                                     @endphp
-                                    <a
-                                        href="{{ route('dashboard', ['leads_chart_month' => $chartMonth->format('Y-m'), 'leads_chart_date' => $point['date']]) }}"
+                                    <a href="{{ route('dashboard', ['leads_chart_month' => $chartMonth->format('Y-m'), 'leads_chart_date' => $point['date']]) }}"
                                         x-on:mouseenter='hovered = @json($hoverPayload)'>
-                                        <title>{{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}: {{ $point['count'] }} {{ __('leads') }}, {{ $point['booked_count'] }} {{ __('booked') }}</title>
+                                        <title>
+                                            {{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}:
+                                            {{ $point['count'] }} {{ __('leads') }}, {{ $point['booked_count'] }}
+                                            {{ __('booked') }}</title>
                                         @if ($point['selected'])
                                             <line x1="{{ $point['x'] }}" y1="{{ $plot['top'] }}"
                                                 x2="{{ $point['x'] }}" y2="{{ $baseline }}"
@@ -503,8 +518,9 @@
                                                     !$point['selected'] && $point['booked_count'] === 0,
                                             ])
                                             stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
-                                        <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}" text-anchor="middle"
-                                            font-size="9" fill="{{ $point['selected'] ? '#4f46e5' : '#a1a1aa' }}"
+                                        <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}"
+                                            text-anchor="middle" font-size="9"
+                                            fill="{{ $point['selected'] ? '#4f46e5' : '#a1a1aa' }}"
                                             @class([
                                                 'fill-indigo-600 font-semibold' => $point['selected'],
                                                 'fill-zinc-400' => !$point['selected'],
@@ -514,14 +530,18 @@
                             </svg>
 
                             <div x-show="hovered" x-cloak
-                                x-bind:style="hovered ? `position: absolute; top: 8px; left: ${Math.min(Math.max(hovered.xPercent, 18), 76)}%; transform: translateX(-50%); z-index: 30;` : ''"
+                                x-bind:style="hovered ?
+                                    `position: absolute; top: 8px; left: ${Math.min(Math.max(hovered.xPercent, 18), 76)}%; transform: translateX(-50%); z-index: 30;` :
+                                    ''"
                                 class="pointer-events-none min-w-40 overflow-hidden rounded-lg bg-zinc-900/95 text-xs text-white shadow-xl ring-1 ring-white/10">
-                                <div class="border-b border-white/10 bg-zinc-950 px-3 py-1.5 font-semibold" x-text="hovered?.date"></div>
+                                <div class="border-b border-white/10 bg-zinc-950 px-3 py-1.5 font-semibold"
+                                    x-text="hovered?.date"></div>
                                 <div class="space-y-1 px-3 py-2">
                                     <template x-for="item in (hovered?.items || [])" x-bind:key="item.label">
                                         <div class="flex items-center justify-between gap-4">
                                             <span class="inline-flex items-center gap-1.5 text-zinc-200">
-                                                <span class="size-2 rounded-full" x-bind:style="`background-color: ${item.hex}`"></span>
+                                                <span class="size-2 rounded-full"
+                                                    x-bind:style="`background-color: ${item.hex}`"></span>
                                                 <span x-text="item.label"></span>
                                             </span>
                                             <span class="font-semibold text-white" x-text="item.count"></span>
@@ -603,7 +623,8 @@
                         <form method="GET" action="{{ route('dashboard') }}">
                             <input type="hidden" name="leads_chart_month"
                                 value="{{ $chartMonth->format('Y-m') }}" />
-                            <input type="hidden" name="leads_chart_date" value="{{ $chartDay->toDateString() }}" />
+                            <input type="hidden" name="leads_chart_date"
+                                value="{{ $chartDay->toDateString() }}" />
                             <input type="month" name="source_month" value="{{ $sourceMonth->format('Y-m') }}"
                                 onchange="this.form.submit()" aria-label="{{ __('Select lead source month') }}"
                                 class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" />
@@ -619,7 +640,8 @@
                                     {{ $sourceItem['label'] }} ({{ $sourceItem['count'] }})
                                     <span
                                         class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white shadow-sm group-hover:block dark:bg-zinc-700">
-                                        {{ $sourceItem['label'] }}: {{ $sourceItem['count'] }} ({{ $sourceItem['percent'] }}%)
+                                        {{ $sourceItem['label'] }}: {{ $sourceItem['count'] }}
+                                        ({{ $sourceItem['percent'] }}%)
                                     </span>
                                 </span>
                             @endforeach
@@ -642,24 +664,30 @@
                             $srcBaseline = $srcPlot['top'] + $srcHeight;
                         @endphp
                         <div class="relative" style="position: relative;">
-                            <svg viewBox="0 0 {{ $srcPlot['width'] }} {{ $srcPlot['height'] }}" class="h-64 w-full"
-                                role="img" aria-label="{{ __('Lead Source') }}">
+                            <svg viewBox="0 0 {{ $srcPlot['width'] }} {{ $srcPlot['height'] }}"
+                                class="h-64 w-full" role="img" aria-label="{{ __('Lead Source') }}">
                                 <defs>
                                     @foreach ($leadSourceChart as $gIdx => $sourceItem)
-                                        <linearGradient id="leadSourceGrad-{{ $gIdx }}" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="{{ $sourceItem['hex'] }}" stop-opacity="0.22" />
-                                            <stop offset="100%" stop-color="{{ $sourceItem['hex'] }}" stop-opacity="0.01" />
+                                        <linearGradient id="leadSourceGrad-{{ $gIdx }}" x1="0"
+                                            y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="{{ $sourceItem['hex'] }}"
+                                                stop-opacity="0.22" />
+                                            <stop offset="100%" stop-color="{{ $sourceItem['hex'] }}"
+                                                stop-opacity="0.01" />
                                         </linearGradient>
                                     @endforeach
                                 </defs>
                                 @foreach ($srcTicks as $tick)
                                     @php
-                                        $tickY = round($srcPlot['top'] + $srcHeight - ($tick / $srcMax) * $srcHeight, 1);
+                                        $tickY = round(
+                                            $srcPlot['top'] + $srcHeight - ($tick / $srcMax) * $srcHeight,
+                                            1,
+                                        );
                                     @endphp
                                     <line x1="{{ $srcPlot['left'] }}" y1="{{ $tickY }}"
                                         x2="{{ $srcPlot['width'] - $srcPlot['right'] }}" y2="{{ $tickY }}"
-                                        stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1"
-                                        stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
+                                        stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700"
+                                        stroke-width="1" stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
                                     <text x="0" y="{{ $tickY + 3 }}" fill="#a1a1aa" class="fill-zinc-400"
                                         font-size="10">{{ $tick }}</text>
                                 @endforeach
@@ -668,12 +696,15 @@
                                     @php
                                         $dayX = round(
                                             $srcPlot['left'] +
-                                                ($srcDaysCount <= 1 ? $srcWidth / 2 : ($dayIdx / ($srcDaysCount - 1)) * $srcWidth),
+                                                ($srcDaysCount <= 1
+                                                    ? $srcWidth / 2
+                                                    : ($dayIdx / ($srcDaysCount - 1)) * $srcWidth),
                                             1,
                                         );
                                     @endphp
-                                    <text x="{{ $dayX }}" y="{{ $srcPlot['height'] - 8 }}" text-anchor="middle"
-                                        font-size="9" fill="#a1a1aa">{{ $dayIdx + 1 }}</text>
+                                    <text x="{{ $dayX }}" y="{{ $srcPlot['height'] - 8 }}"
+                                        text-anchor="middle" font-size="9"
+                                        fill="#a1a1aa">{{ $dayIdx + 1 }}</text>
                                 @endfor
 
                                 @foreach ($leadSourceChart as $sIdx => $sourceItem)
@@ -688,7 +719,9 @@
                                                 1,
                                             );
                                             $py = round(
-                                                $srcPlot['top'] + $srcHeight - ($dPoint['count'] / $srcMax) * $srcHeight,
+                                                $srcPlot['top'] +
+                                                    $srcHeight -
+                                                    ($dPoint['count'] / $srcMax) * $srcHeight,
                                                 1,
                                             );
                                             $pts[] = [
@@ -702,27 +735,49 @@
                                         $areaPath = '';
                                         foreach ($pts as $i => $pt) {
                                             if ($i === 0) {
-                                                $smoothPath = 'M '.$pt['x'].' '.$pt['y'];
-                                                $areaPath = 'M '.$pt['x'].' '.$srcBaseline.' L '.$pt['x'].' '.$pt['y'];
+                                                $smoothPath = 'M ' . $pt['x'] . ' ' . $pt['y'];
+                                                $areaPath =
+                                                    'M ' .
+                                                    $pt['x'] .
+                                                    ' ' .
+                                                    $srcBaseline .
+                                                    ' L ' .
+                                                    $pt['x'] .
+                                                    ' ' .
+                                                    $pt['y'];
                                             } else {
                                                 $prev = $pts[$i - 1];
                                                 $cx = round(($prev['x'] + $pt['x']) / 2, 1);
-                                                $seg = ' C '.$cx.' '.$prev['y'].', '.$cx.' '.$pt['y'].', '.$pt['x'].' '.$pt['y'];
+                                                $seg =
+                                                    ' C ' .
+                                                    $cx .
+                                                    ' ' .
+                                                    $prev['y'] .
+                                                    ', ' .
+                                                    $cx .
+                                                    ' ' .
+                                                    $pt['y'] .
+                                                    ', ' .
+                                                    $pt['x'] .
+                                                    ' ' .
+                                                    $pt['y'];
                                                 $smoothPath .= $seg;
                                                 $areaPath .= $seg;
                                             }
                                         }
                                         if ($pts !== []) {
                                             $lastPt = $pts[array_key_last($pts)];
-                                            $areaPath .= ' L '.$lastPt['x'].' '.$srcBaseline.' Z';
+                                            $areaPath .= ' L ' . $lastPt['x'] . ' ' . $srcBaseline . ' Z';
                                         }
                                     @endphp
                                     @if ($smoothPath !== '')
                                         @if ($sourceItem['count'] > 0)
-                                            <path d="{{ $areaPath }}" fill="url(#leadSourceGrad-{{ $sIdx }})" />
+                                            <path d="{{ $areaPath }}"
+                                                fill="url(#leadSourceGrad-{{ $sIdx }})" />
                                         @endif
-                                        <path d="{{ $smoothPath }}" fill="none" stroke="{{ $sourceItem['hex'] }}"
-                                            stroke-width="2.25" stroke-linecap="round"
+                                        <path d="{{ $smoothPath }}" fill="none"
+                                            stroke="{{ $sourceItem['hex'] }}" stroke-width="2.25"
+                                            stroke-linecap="round"
                                             opacity="{{ $sourceItem['count'] > 0 ? '0.95' : '0.25' }}">
                                             <title>{{ $sourceItem['label'] }} ({{ $sourceItem['count'] }})</title>
                                         </path>
@@ -730,7 +785,8 @@
                                     @foreach ($pts as $pt)
                                         @if ($pt['count'] > 0)
                                             <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="4.5"
-                                                fill="{{ $sourceItem['hex'] }}" stroke="#ffffff" stroke-width="1.5" />
+                                                fill="{{ $sourceItem['hex'] }}" stroke="#ffffff"
+                                                stroke-width="1.5" />
                                         @endif
                                     @endforeach
                                 @endforeach
@@ -739,18 +795,25 @@
                                     @php
                                         $dayX = round(
                                             $srcPlot['left'] +
-                                                ($srcDaysCount <= 1 ? $srcWidth / 2 : ($dayIdx / ($srcDaysCount - 1)) * $srcWidth),
+                                                ($srcDaysCount <= 1
+                                                    ? $srcWidth / 2
+                                                    : ($dayIdx / ($srcDaysCount - 1)) * $srcWidth),
                                             1,
                                         );
                                         $dDate = $sourceMonth->copy()->day($dayIdx + 1);
                                         $srcHoverPayload = [
                                             'xPercent' => round(($dayX / $srcPlot['width']) * 100, 2),
                                             'date' => $dDate->format('d/m/Y'),
-                                            'items' => collect($leadSourceChart)->map(fn ($s) => [
-                                                'label' => $s['label'],
-                                                'count' => (int) ($s['daily'][$dayIdx]['count'] ?? 0),
-                                                'hex' => $s['hex'],
-                                            ])->values()->all(),
+                                            'items' => collect($leadSourceChart)
+                                                ->map(
+                                                    fn($s) => [
+                                                        'label' => $s['label'],
+                                                        'count' => (int) ($s['daily'][$dayIdx]['count'] ?? 0),
+                                                        'hex' => $s['hex'],
+                                                    ],
+                                                )
+                                                ->values()
+                                                ->all(),
                                         ];
                                     @endphp
                                     <rect x="{{ $dayX - 9 }}" y="{{ $srcPlot['top'] }}" width="18"
@@ -760,14 +823,18 @@
                             </svg>
 
                             <div x-show="hovered" x-cloak
-                                x-bind:style="hovered ? `position: absolute; top: 8px; left: ${Math.min(Math.max(hovered.xPercent, 20), 74)}%; transform: translateX(-50%); z-index: 30;` : ''"
+                                x-bind:style="hovered ?
+                                    `position: absolute; top: 8px; left: ${Math.min(Math.max(hovered.xPercent, 20), 74)}%; transform: translateX(-50%); z-index: 30;` :
+                                    ''"
                                 class="pointer-events-none min-w-44 overflow-hidden rounded-lg bg-zinc-900/95 text-xs text-white shadow-xl ring-1 ring-white/10">
-                                <div class="border-b border-white/10 bg-zinc-950 px-3 py-1.5 font-semibold" x-text="hovered?.date"></div>
+                                <div class="border-b border-white/10 bg-zinc-950 px-3 py-1.5 font-semibold"
+                                    x-text="hovered?.date"></div>
                                 <div class="space-y-1 px-3 py-2">
                                     <template x-for="item in (hovered?.items || [])" x-bind:key="item.label">
                                         <div class="flex items-center justify-between gap-4">
                                             <span class="inline-flex items-center gap-1.5 text-zinc-200">
-                                                <span class="size-2 rounded-full" x-bind:style="`background-color: ${item.hex}`"></span>
+                                                <span class="size-2 rounded-full"
+                                                    x-bind:style="`background-color: ${item.hex}`"></span>
                                                 <span x-text="item.label"></span>
                                             </span>
                                             <span class="font-semibold text-white" x-text="item.count"></span>
@@ -801,7 +868,8 @@
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                         @forelse ($teacherOccupation as $teacherRow)
-                            <a href="{{ route('students.index', ['status' => 'booked', 'teacher' => $teacherRow['name']]) }}"
+                            <div <a
+                                href="{{ route('students.index', ['status' => 'booked', 'teacher' => $teacherRow['name']]) }}"
                                 wire:navigate
                                 class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
                                 <span class="truncate font-medium text-zinc-900 dark:text-white">
@@ -811,6 +879,7 @@
                                     class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
                                     {{ $teacherRow['count'] }}
                                 </span>
+                            </div>
                             </a>
                         @empty
                             <div class="px-6 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
