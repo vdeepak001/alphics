@@ -574,4 +574,69 @@ class AdminCrudTest extends TestCase
             ->call('confirmDelete', $bookedStudent->student_id)
             ->assertForbidden();
     }
+
+    public function test_super_admin_can_view_weekly_and_monthly_reports_and_others_cannot(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $sales = User::factory()->create(['role' => 'sales']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+
+        $this->actingAs($sales)->get(route('reports.index'))->assertForbidden();
+        $this->actingAs($teacher)->get(route('reports.index'))->assertForbidden();
+
+        $oldStudent = Student::create([
+            'student_number' => 'AP10001',
+            'student_name' => 'Old Student',
+            'student_phone_no' => '9000000010',
+            'student_type' => 'online',
+            'course_studying' => 'Phonics',
+            'teacher_assigned' => 'Trainer One',
+            'start_date' => now()->subMonths(2)->toDateString(),
+            'end_date' => null,
+        ]);
+
+        $newStudent = Student::create([
+            'student_number' => 'AP10002',
+            'student_name' => 'New Student',
+            'student_phone_no' => '9000000011',
+            'student_type' => 'online',
+            'course_studying' => 'Spoken English',
+            'teacher_assigned' => 'Trainer One',
+            'start_date' => now()->toDateString(),
+            'end_date' => null,
+        ]);
+
+        $lead = Lead::create([
+            'lead_number' => 'AP10002',
+            'lead_date' => now()->toDateString(),
+            'student_phone_no' => '9000000011',
+            'student_name' => 'New Student',
+            'status' => 'booked',
+            'course_interested' => 'Spoken English',
+            'demo_teacher_name' => 'Trainer One',
+        ]);
+
+        CourseAssigned::create([
+            'student_id' => $newStudent->student_id,
+            'course_name' => 'Spoken English',
+            'teacher_name' => 'Trainer One',
+            'lead_id' => $lead->lead_id,
+            'start_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Weekly & Monthly Reports')
+            ->assertSee('New Student')
+            ->assertSee('Old Student')
+            ->assertSee('Spoken English')
+            ->assertSee('Trainer One');
+
+        Livewire::actingAs($admin)
+            ->test('pages::admin.reports')
+            ->set('period', 'monthly')
+            ->assertSee('Spoken English')
+            ->assertSee('Trainer One');
+    }
 }
