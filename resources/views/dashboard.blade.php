@@ -464,7 +464,7 @@
                             />
                         </form>
                     </div>
-                    <div class="space-y-4 px-6 py-5">
+                    <div class="space-y-5 px-6 pt-7 pb-6">
                         @foreach ($leadSourceChart as $sourceItem)
                             <div>
                                 <div class="flex items-center justify-between text-xs">
