@@ -45,6 +45,7 @@
         $dailyLeadChart = [];
         $leadsOnChartDate = 0;
         $leadsInChartMonth = 0;
+        $bookedInChartMonth = 0;
         $chartMax = 1;
         $leadStatusStyles = [
             'open' => ['bar' => 'bg-sky-500', 'dot' => 'bg-sky-500'],
@@ -76,6 +77,15 @@
                 ->mapWithKeys(fn ($total, $day) => [\Illuminate\Support\Carbon::parse((string) $day)->toDateString() => (int) $total])
                 ->all();
 
+            $bookedByDay = \App\Models\Lead::query()
+                ->where('status', 'booked')
+                ->whereBetween('lead_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                ->selectRaw('lead_date, COUNT(*) as aggregate')
+                ->groupBy('lead_date')
+                ->pluck('aggregate', 'lead_date')
+                ->mapWithKeys(fn ($total, $day) => [\Illuminate\Support\Carbon::parse((string) $day)->toDateString() => (int) $total])
+                ->all();
+
             for ($dayNumber = 1; $dayNumber <= $monthStart->daysInMonth; $dayNumber++) {
                 $date = $monthStart->copy()->day($dayNumber);
                 $key = $date->toDateString();
@@ -83,12 +93,14 @@
                     'date' => $key,
                     'day' => (string) $dayNumber,
                     'count' => (int) ($countsByDay[$key] ?? 0),
+                    'booked_count' => (int) ($bookedByDay[$key] ?? 0),
                     'selected' => $key === $chartDay->toDateString(),
                 ];
             }
 
             $chartMax = max(1, ...array_column($dailyLeadChart, 'count'));
             $leadsInChartMonth = array_sum(array_column($dailyLeadChart, 'count'));
+            $bookedInChartMonth = array_sum(array_column($dailyLeadChart, 'booked_count'));
 
             $statusRows = \App\Models\Lead::query()
                 ->whereDate('lead_date', $chartDay->toDateString())
@@ -231,6 +243,16 @@
                         </form>
                     </div>
                     <div class="px-4 py-4 sm:px-6">
+                        <div class="mb-3 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="size-2.5 rounded-full bg-indigo-500"></span>
+                                {{ __('Total Leads') }} ({{ $leadsInChartMonth }})
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="size-2.5 rounded-full bg-emerald-500"></span>
+                                {{ __('Booked') }} ({{ $bookedInChartMonth }})
+                            </span>
+                        </div>
                         @php
                             $plot = ['width' => 640, 'height' => 220, 'left' => 36, 'right' => 12, 'top' => 20, 'bottom' => 28];
                             $plotWidth = $plot['width'] - $plot['left'] - $plot['right'];
@@ -240,16 +262,16 @@
                             foreach ($dailyLeadChart as $index => $day) {
                                 $x = $plot['left'] + ($pointCount <= 1 ? $plotWidth / 2 : ($index / ($pointCount - 1)) * $plotWidth);
                                 $y = $plot['top'] + $plotHeight - (($day['count'] / $chartMax) * $plotHeight);
+                                $bookedY = $plot['top'] + $plotHeight - (($day['booked_count'] / $chartMax) * $plotHeight);
                                 $linePoints[] = array_merge($day, [
                                     'x' => round($x, 1),
                                     'y' => round($y, 1),
+                                    'booked_y' => round($bookedY, 1),
                                 ]);
                             }
                             $linePath = collect($linePoints)->map(fn ($point) => $point['x'].','.$point['y'])->implode(' ');
+                            $bookedLinePath = collect($linePoints)->map(fn ($point) => $point['x'].','.$point['booked_y'])->implode(' ');
                             $baseline = $plot['top'] + $plotHeight;
-                            $areaPath = $linePoints === []
-                                ? ''
-                                : $linePoints[0]['x'].','.$baseline.' '.$linePath.' '.$linePoints[array_key_last($linePoints)]['x'].','.$baseline;
                             $yTicks = array_values(array_unique([0, (int) round($chartMax / 2), $chartMax]));
                             sort($yTicks);
                         @endphp
@@ -264,11 +286,12 @@
 
                             @if ($linePath !== '')
                                 <polyline points="{{ $linePath }}" fill="none" stroke="#6366f1" class="stroke-indigo-500" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                                <polyline points="{{ $bookedLinePath }}" fill="none" stroke="#10b981" class="stroke-emerald-500" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
                             @endif
 
                             @foreach ($linePoints as $point)
                                 <a href="{{ route('dashboard', ['leads_chart_date' => $point['date']]) }}">
-                                    <title>{{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}: {{ $point['count'] }}</title>
+                                    <title>{{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}: {{ $point['count'] }} {{ __('leads') }}, {{ $point['booked_count'] }} {{ __('booked') }}</title>
                                     @if ($point['selected'])
                                         <line x1="{{ $point['x'] }}" y1="{{ $plot['top'] }}" x2="{{ $point['x'] }}" y2="{{ $baseline }}" class="stroke-indigo-300 dark:stroke-indigo-500/50" stroke-width="1" stroke-dasharray="3 3" />
                                     @endif
@@ -277,6 +300,11 @@
                                         'fill-indigo-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
                                         'fill-indigo-500' => ! $point['selected'] && $point['count'] > 0,
                                         'fill-zinc-300 dark:fill-zinc-600' => ! $point['selected'] && $point['count'] === 0,
+                                    ]) stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['booked_y'] }}" r="{{ $point['selected'] ? 4.5 : 3 }}" fill="{{ $point['selected'] ? '#059669' : ($point['booked_count'] > 0 ? '#10b981' : '#d4d4d8') }}" @class([
+                                        'fill-emerald-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
+                                        'fill-emerald-500' => ! $point['selected'] && $point['booked_count'] > 0,
+                                        'fill-zinc-300 dark:fill-zinc-600' => ! $point['selected'] && $point['booked_count'] === 0,
                                     ]) stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
                                     <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}" text-anchor="middle" font-size="9" fill="{{ $point['selected'] ? '#4f46e5' : '#a1a1aa' }}" @class([
                                         'fill-indigo-600 font-semibold' => $point['selected'],
