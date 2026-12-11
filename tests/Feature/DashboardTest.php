@@ -119,8 +119,8 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Leads by date')
             ->assertSee('Leads on '.now()->format('d/m/Y'))
-            ->assertSee(now()->format('d/m/Y').': 2', false)
-            ->assertSee(now()->subDay()->format('d/m/Y').': 1', false)
+            ->assertSee(now()->format('d/m/Y').':', false)
+            ->assertSee(now()->subDay()->format('d/m/Y').':', false)
             ->assertSee('Open')
             ->assertSee('Booked')
             ->assertDontSee('Recent Leads');

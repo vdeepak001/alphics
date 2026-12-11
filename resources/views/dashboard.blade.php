@@ -362,7 +362,7 @@
                 <div
                     class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
                     <div
-                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-indigo-50/70 px-6 py-4 dark:border-indigo-500/20 dark:bg-indigo-500/10">
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads by date') }}
                             </h2>
@@ -381,13 +381,23 @@
                     <div class="px-4 py-4 sm:px-6">
                         <div
                             class="mb-3 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                            <span class="inline-flex items-center gap-1.5">
+                            <span title="{{ __('Total Leads') }} ({{ $leadsInChartMonth }})"
+                                class="group relative inline-flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-0.5 transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
                                 <span class="size-2.5 rounded-full bg-indigo-500"></span>
                                 {{ __('Total Leads') }} ({{ $leadsInChartMonth }})
+                                <span
+                                    class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white shadow-sm group-hover:block dark:bg-zinc-700">
+                                    {{ __('Total Leads') }}: {{ $leadsInChartMonth }}
+                                </span>
                             </span>
-                            <span class="inline-flex items-center gap-1.5">
+                            <span title="{{ __('Booked') }} ({{ $bookedInChartMonth }})"
+                                class="group relative inline-flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-0.5 transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
                                 <span class="size-2.5 rounded-full bg-emerald-500"></span>
                                 {{ __('Booked') }} ({{ $bookedInChartMonth }})
+                                <span
+                                    class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white shadow-sm group-hover:block dark:bg-zinc-700">
+                                    {{ __('Booked') }}: {{ $bookedInChartMonth }}
+                                </span>
                             </span>
                         </div>
                         @php
@@ -498,7 +508,7 @@
                 <div
                     class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
                     <div
-                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 bg-sky-50/70 px-6 py-4 dark:border-sky-500/20 dark:bg-sky-500/10">
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
                                 {{ __('Leads on :date', ['date' => $chartDay->format('d/m/Y')]) }}</h2>
@@ -553,7 +563,7 @@
                 <div
                     class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
                     <div
-                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50/70 px-6 py-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Lead Source') }}
                             </h2>
@@ -573,11 +583,16 @@
                     </div>
                     <div class="px-4 py-5 sm:px-6">
                         <div
-                            class="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                            class="mb-4 flex flex-wrap items-center gap-3 text-xs font-medium text-zinc-600 dark:text-zinc-300">
                             @foreach ($leadSourceChart as $sourceItem)
-                                <span class="inline-flex items-center gap-1.5">
+                                <span title="{{ $sourceItem['label'] }} ({{ $sourceItem['count'] }})"
+                                    class="group relative inline-flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-0.5 transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
                                     <span class="size-2.5 rounded-full {{ $sourceItem['dot'] }}"></span>
                                     {{ $sourceItem['label'] }} ({{ $sourceItem['count'] }})
+                                    <span
+                                        class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white shadow-sm group-hover:block dark:bg-zinc-700">
+                                        {{ $sourceItem['label'] }}: {{ $sourceItem['count'] }} ({{ $sourceItem['percent'] }}%)
+                                    </span>
                                 </span>
                             @endforeach
                         </div>
@@ -674,7 +689,9 @@
                                 @if ($smoothPath !== '')
                                     <path d="{{ $smoothPath }}" fill="none" stroke="{{ $sourceItem['hex'] }}"
                                         stroke-width="2" stroke-linecap="round"
-                                        opacity="{{ $sourceItem['count'] > 0 ? '0.95' : '0.3' }}" />
+                                        opacity="{{ $sourceItem['count'] > 0 ? '0.95' : '0.3' }}">
+                                        <title>{{ $sourceItem['label'] }} ({{ $sourceItem['count'] }})</title>
+                                    </path>
                                 @endif
                                 @foreach ($pts as $pt)
                                     @if ($pt['count'] > 0)
@@ -699,7 +716,7 @@
                 <div
                     class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
                     <div
-                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-100 bg-amber-50/70 px-6 py-4 dark:border-amber-500/20 dark:bg-amber-500/10">
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
                                 {{ __('Teacher Occupancy') }}</h2>
