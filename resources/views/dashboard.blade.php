@@ -258,13 +258,12 @@
                                 @php
                                     $tickY = round($plot['top'] + $plotHeight - (($tick / $chartMax) * $plotHeight), 1);
                                 @endphp
-                                <line x1="{{ $plot['left'] }}" y1="{{ $tickY }}" x2="{{ $plot['width'] - $plot['right'] }}" y2="{{ $tickY }}" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1" />
-                                <text x="0" y="{{ $tickY + 3 }}" class="fill-zinc-400" font-size="10">{{ $tick }}</text>
+                                <line x1="{{ $plot['left'] }}" y1="{{ $tickY }}" x2="{{ $plot['width'] - $plot['right'] }}" y2="{{ $tickY }}" stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1" stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
+                                <text x="0" y="{{ $tickY + 3 }}" fill="#a1a1aa" class="fill-zinc-400" font-size="10">{{ $tick }}</text>
                             @endforeach
 
-                            @if ($areaPath !== '')
-                                <polygon points="{{ $areaPath }}" class="fill-indigo-500/15" />
-                                <polyline points="{{ $linePath }}" fill="none" class="stroke-indigo-500" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                            @if ($linePath !== '')
+                                <polyline points="{{ $linePath }}" fill="none" stroke="#6366f1" class="stroke-indigo-500" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
                             @endif
 
                             @foreach ($linePoints as $point)
@@ -274,12 +273,12 @@
                                         <line x1="{{ $point['x'] }}" y1="{{ $plot['top'] }}" x2="{{ $point['x'] }}" y2="{{ $baseline }}" class="stroke-indigo-300 dark:stroke-indigo-500/50" stroke-width="1" stroke-dasharray="3 3" />
                                     @endif
                                     <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="10" fill="transparent" />
-                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="{{ $point['selected'] ? 4.5 : 3 }}" @class([
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="{{ $point['selected'] ? 4.5 : 3 }}" fill="{{ $point['selected'] ? '#4f46e5' : ($point['count'] > 0 ? '#6366f1' : '#d4d4d8') }}" @class([
                                         'fill-indigo-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
                                         'fill-indigo-500' => ! $point['selected'] && $point['count'] > 0,
                                         'fill-zinc-300 dark:fill-zinc-600' => ! $point['selected'] && $point['count'] === 0,
                                     ]) stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
-                                    <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}" text-anchor="middle" font-size="9" @class([
+                                    <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}" text-anchor="middle" font-size="9" fill="{{ $point['selected'] ? '#4f46e5' : '#a1a1aa' }}" @class([
                                         'fill-indigo-600 font-semibold' => $point['selected'],
                                         'fill-zinc-400' => ! $point['selected'],
                                     ])>{{ $point['day'] }}</text>
