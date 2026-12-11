@@ -254,7 +254,7 @@
                             </span>
                         </div>
                         @php
-                            $plot = ['width' => 640, 'height' => 220, 'left' => 36, 'right' => 12, 'top' => 20, 'bottom' => 28];
+                            $plot = ['width' => 640, 'height' => 260, 'left' => 36, 'right' => 12, 'top' => 20, 'bottom' => 28];
                             $plotWidth = $plot['width'] - $plot['left'] - $plot['right'];
                             $plotHeight = $plot['height'] - $plot['top'] - $plot['bottom'];
                             $pointCount = count($dailyLeadChart);
@@ -275,7 +275,7 @@
                             $yTicks = array_values(array_unique([0, (int) round($chartMax / 2), $chartMax]));
                             sort($yTicks);
                         @endphp
-                        <svg viewBox="0 0 {{ $plot['width'] }} {{ $plot['height'] }}" class="h-56 w-full" role="img" aria-label="{{ __('Leads by date') }}">
+                        <svg viewBox="0 0 {{ $plot['width'] }} {{ $plot['height'] }}" class="h-72 w-full" role="img" aria-label="{{ __('Leads by date') }}">
                             @foreach ($yTicks as $tick)
                                 @php
                                     $tickY = round($plot['top'] + $plotHeight - (($tick / $chartMax) * $plotHeight), 1);
@@ -326,7 +326,7 @@
                             {{ $leadsOnChartDate }}
                         </span>
                     </div>
-                    <div class="space-y-4 px-6 py-5">
+                    <div class="space-y-5 px-6 pt-7 pb-6">
                         @foreach ($leadStatusChart as $status)
                             <div>
                                 <div class="flex items-center justify-between text-xs">
