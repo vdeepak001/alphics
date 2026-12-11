@@ -43,10 +43,10 @@
         $chartDay = now()->startOfDay();
         $chartMonth = $chartDay->copy()->startOfMonth();
         $sourceMonth = now()->startOfMonth();
-        $activeStudentDate = now()->startOfDay();
         $leadStatusChart = [];
         $leadSourceChart = [];
-        $superAdminActiveStudents = collect();
+        $teacherOccupation = collect();
+        $totalActiveStudentsCount = 0;
         $dailyLeadChart = [];
         $leadsOnChartDate = 0;
         $leadsInChartMonth = 0;
@@ -154,12 +154,12 @@
             $leadsInSourceMonth = (int) $sourceRows->sum();
 
             $sourceStyles = [
-                'Whatsapp' => ['bar' => 'bg-emerald-500', 'dot' => 'bg-emerald-500'],
-                'Instagram' => ['bar' => 'bg-pink-500', 'dot' => 'bg-pink-500'],
-                'Facebook' => ['bar' => 'bg-blue-500', 'dot' => 'bg-blue-500'],
-                'Website' => ['bar' => 'bg-indigo-500', 'dot' => 'bg-indigo-500'],
-                'Linkedin' => ['bar' => 'bg-sky-600', 'dot' => 'bg-sky-600'],
-                'Reference' => ['bar' => 'bg-amber-500', 'dot' => 'bg-amber-500'],
+                'Whatsapp' => ['bar' => 'bg-emerald-500', 'dot' => 'bg-emerald-500', 'hex' => '#10b981'],
+                'Instagram' => ['bar' => 'bg-pink-500', 'dot' => 'bg-pink-500', 'hex' => '#ec4899'],
+                'Facebook' => ['bar' => 'bg-blue-500', 'dot' => 'bg-blue-500', 'hex' => '#3b82f6'],
+                'Website' => ['bar' => 'bg-indigo-500', 'dot' => 'bg-indigo-500', 'hex' => '#6366f1'],
+                'Linkedin' => ['bar' => 'bg-sky-600', 'dot' => 'bg-sky-600', 'hex' => '#0284c7'],
+                'Reference' => ['bar' => 'bg-amber-500', 'dot' => 'bg-amber-500', 'hex' => '#f59e0b'],
             ];
 
             foreach (\App\Models\Lead::LEAD_SOURCES as $source) {
@@ -170,29 +170,34 @@
                     'percent' => $leadsInSourceMonth > 0 ? (int) round($count / $leadsInSourceMonth * 100) : 0,
                     'bar' => $sourceStyles[$source]['bar'] ?? 'bg-zinc-500',
                     'dot' => $sourceStyles[$source]['dot'] ?? 'bg-zinc-500',
+                    'hex' => $sourceStyles[$source]['hex'] ?? '#71717a',
                 ];
             }
 
-            $activeStudentDateInput = request()->string('active_student_date')->toString();
-            try {
-                $activeStudentDate = $activeStudentDateInput !== ''
-                    ? \Illuminate\Support\Carbon::parse($activeStudentDateInput)->startOfDay()
-                    : now()->startOfDay();
-            } catch (\Throwable) {
-                $activeStudentDate = now()->startOfDay();
-            }
+            $activeStudentCountsByTeacher = \App\Models\Student::query()
+                ->whereNull('end_date')
+                ->selectRaw('teacher_assigned, COUNT(*) as aggregate')
+                ->groupBy('teacher_assigned')
+                ->pluck('aggregate', 'teacher_assigned');
 
-            $superAdminActiveStudents = \App\Models\Student::query()
-                ->where(function ($q) use ($activeStudentDate) {
-                    $q->whereNull('start_date')
-                        ->orWhereDate('start_date', '<=', $activeStudentDate->toDateString());
-                })
-                ->where(function ($q) use ($activeStudentDate) {
-                    $q->whereNull('end_date')
-                        ->orWhereDate('end_date', '>=', $activeStudentDate->toDateString());
-                })
-                ->orderByDesc('student_id')
-                ->get();
+            $totalActiveStudentsCount = (int) $activeStudentCountsByTeacher->sum();
+
+            $teacherNames = \App\Models\AdminUser::query()
+                ->where('role', 'teacher')
+                ->where('active_status', true)
+                ->orderBy('name')
+                ->pluck('name')
+                ->merge($activeStudentCountsByTeacher->keys()->filter())
+                ->unique()
+                ->values();
+
+            $teacherOccupation = $teacherNames
+                ->map(fn ($name) => [
+                    'name' => $name,
+                    'count' => (int) ($activeStudentCountsByTeacher[$name] ?? 0),
+                ])
+                ->sortByDesc('count')
+                ->values();
         }
     @endphp
 
@@ -453,7 +458,6 @@
                         <form method="GET" action="{{ route('dashboard') }}">
                             <input type="hidden" name="leads_chart_month" value="{{ $chartMonth->format('Y-m') }}" />
                             <input type="hidden" name="leads_chart_date" value="{{ $chartDay->toDateString() }}" />
-                            <input type="hidden" name="active_student_date" value="{{ $activeStudentDate->toDateString() }}" />
                             <input
                                 type="month"
                                 name="source_month"
@@ -464,24 +468,64 @@
                             />
                         </form>
                     </div>
-                    <div class="space-y-5 px-6 pt-7 pb-6">
-                        @foreach ($leadSourceChart as $sourceItem)
-                            <div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="inline-flex items-center gap-2 font-medium text-zinc-700 dark:text-zinc-200">
-                                        <span class="size-2 rounded-full {{ $sourceItem['dot'] }}"></span>
+                    <div class="px-4 py-5 sm:px-6">
+                        <div class="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                            @foreach ($leadSourceChart as $sourceItem)
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="size-2.5 rounded-full {{ $sourceItem['dot'] }}"></span>
+                                    {{ $sourceItem['label'] }} ({{ $sourceItem['count'] }})
+                                </span>
+                            @endforeach
+                        </div>
+                        @php
+                            $srcPlot = ['width' => 640, 'height' => 240, 'left' => 36, 'right' => 16, 'top' => 24, 'bottom' => 32];
+                            $srcWidth = $srcPlot['width'] - $srcPlot['left'] - $srcPlot['right'];
+                            $srcHeight = $srcPlot['height'] - $srcPlot['top'] - $srcPlot['bottom'];
+                            $srcMax = max(1, ...array_column($leadSourceChart, 'count'));
+                            $srcTicks = array_values(array_unique([0, (int) round($srcMax / 2), $srcMax]));
+                            sort($srcTicks);
+                            $srcCount = count($leadSourceChart);
+                            $slotWidth = $srcCount > 0 ? $srcWidth / $srcCount : $srcWidth;
+                            $barWidth = min(44, round($slotWidth * 0.5, 1));
+                            $srcBaseline = $srcPlot['top'] + $srcHeight;
+                        @endphp
+                        <svg viewBox="0 0 {{ $srcPlot['width'] }} {{ $srcPlot['height'] }}" class="h-64 w-full" role="img" aria-label="{{ __('Lead Source') }}">
+                            @foreach ($srcTicks as $tick)
+                                @php
+                                    $tickY = round($srcPlot['top'] + $srcHeight - (($tick / $srcMax) * $srcHeight), 1);
+                                @endphp
+                                <line x1="{{ $srcPlot['left'] }}" y1="{{ $tickY }}" x2="{{ $srcPlot['width'] - $srcPlot['right'] }}" y2="{{ $tickY }}" stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1" stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
+                                <text x="0" y="{{ $tickY + 3 }}" fill="#a1a1aa" class="fill-zinc-400" font-size="10">{{ $tick }}</text>
+                            @endforeach
+
+                            @foreach ($leadSourceChart as $idx => $sourceItem)
+                                @php
+                                    $barHeight = $sourceItem['count'] > 0 ? max(4, round(($sourceItem['count'] / $srcMax) * $srcHeight, 1)) : 2;
+                                    $centerX = round($srcPlot['left'] + ($idx + 0.5) * $slotWidth, 1);
+                                    $barX = round($centerX - ($barWidth / 2), 1);
+                                    $barY = round($srcBaseline - $barHeight, 1);
+                                @endphp
+                                <g>
+                                    <title>{{ $sourceItem['label'] }}: {{ $sourceItem['count'] }} ({{ $sourceItem['percent'] }}%)</title>
+                                    <rect
+                                        x="{{ $barX }}"
+                                        y="{{ $barY }}"
+                                        width="{{ $barWidth }}"
+                                        height="{{ $barHeight }}"
+                                        rx="4"
+                                        fill="{{ $sourceItem['count'] > 0 ? $sourceItem['hex'] : '#e4e4e7' }}"
+                                    />
+                                    @if ($sourceItem['count'] > 0)
+                                        <text x="{{ $centerX }}" y="{{ $barY - 6 }}" text-anchor="middle" font-size="10" font-weight="600" fill="{{ $sourceItem['hex'] }}">
+                                            {{ $sourceItem['count'] }}
+                                        </text>
+                                    @endif
+                                    <text x="{{ $centerX }}" y="{{ $srcPlot['height'] - 10 }}" text-anchor="middle" font-size="10" fill="#71717a">
                                         {{ $sourceItem['label'] }}
-                                    </span>
-                                    <span class="font-semibold text-zinc-950 dark:text-white">
-                                        {{ $sourceItem['count'] }}
-                                        <span class="font-normal text-zinc-400">({{ $sourceItem['percent'] }}%)</span>
-                                    </span>
-                                </div>
-                                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                    <div class="h-full rounded-full {{ $sourceItem['bar'] }}" style="width: {{ $sourceItem['percent'] }}%"></div>
-                                </div>
-                            </div>
-                        @endforeach
+                                    </text>
+                                </g>
+                            @endforeach
+                        </svg>
                         @if ($leadsInSourceMonth === 0)
                             <p class="pt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
                                 {{ __('No leads recorded for this month.') }}
@@ -493,52 +537,26 @@
                 <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
-                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Active Students') }}</h2>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Active on :date', ['date' => $activeStudentDate->format('d/m/Y')]) }}</p>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Teacher Occupation') }}</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Active students with teacher') }}</p>
                         </div>
-                        <div class="flex items-center gap-2.5">
-                            <form method="GET" action="{{ route('dashboard') }}">
-                                <input type="hidden" name="leads_chart_month" value="{{ $chartMonth->format('Y-m') }}" />
-                                <input type="hidden" name="leads_chart_date" value="{{ $chartDay->toDateString() }}" />
-                                <input type="hidden" name="source_month" value="{{ $sourceMonth->format('Y-m') }}" />
-                                <input
-                                    type="date"
-                                    name="active_student_date"
-                                    value="{{ $activeStudentDate->toDateString() }}"
-                                    onchange="this.form.submit()"
-                                    aria-label="{{ __('Select active students date') }}"
-                                    class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                                />
-                            </form>
-                            <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate class="inline-flex min-w-10 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-lg font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
-                                {{ $superAdminActiveStudents->count() }}
-                            </a>
-                        </div>
+                        <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate class="inline-flex min-w-10 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-lg font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
+                            {{ $totalActiveStudentsCount }}
+                        </a>
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
-                        @forelse ($superAdminActiveStudents->take(6) as $activeStudent)
-                            <div class="flex items-center justify-between gap-3 px-6 py-3 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                                <div class="min-w-0">
-                                    <p class="truncate font-medium text-zinc-900 dark:text-white">
-                                        {{ $activeStudent->student_name ?: $activeStudent->student_phone_no }}
-                                        <span class="ml-1 font-mono text-xs text-zinc-400">{{ $activeStudent->student_number }}</span>
-                                    </p>
-                                    <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ $activeStudent->course_studying }}
-                                        {{ $activeStudent->teacher_assigned ? '• '.$activeStudent->teacher_assigned : '' }}
-                                    </p>
-                                </div>
-                                <span @class([
-                                    'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => ($activeStudent->student_type ?? 'online') === 'online',
-                                    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => ($activeStudent->student_type ?? 'online') === 'offline',
-                                ])>
-                                    {{ \App\Models\Student::TYPES[$activeStudent->student_type ?? 'online'] ?? ucfirst($activeStudent->student_type ?? 'online') }}
+                        @forelse ($teacherOccupation as $teacherRow)
+                            <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                                <span class="truncate font-medium text-zinc-900 dark:text-white">
+                                    {{ $teacherRow['name'] }}
+                                </span>
+                                <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                                    {{ $teacherRow['count'] }}
                                 </span>
                             </div>
                         @empty
                             <div class="px-6 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                                {{ __('No active students on this date.') }}
+                                {{ __('No teachers found.') }}
                             </div>
                         @endforelse
                     </div>
