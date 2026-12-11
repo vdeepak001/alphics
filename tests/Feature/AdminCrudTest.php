@@ -565,5 +565,13 @@ class AdminCrudTest extends TestCase
             ->set('statusFilter', 'completed')
             ->assertSee('Completed Student')
             ->assertDontSee('Booked Student');
+
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $bookedStudent = Student::where('student_number', 'ST-101')->firstOrFail();
+
+        Livewire::actingAs($admin)
+            ->test('pages::admin.students')
+            ->call('confirmDelete', $bookedStudent->student_id)
+            ->assertForbidden();
     }
 }

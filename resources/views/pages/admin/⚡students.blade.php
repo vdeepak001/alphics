@@ -218,6 +218,8 @@ new #[Title('Students')] class extends Component {
     public function confirmDelete(int $id): void
     {
         abort_unless($this->canManageStudents, 403);
+        $student = Student::findOrFail($id);
+        abort_if(! $student->end_date, 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
@@ -226,7 +228,9 @@ new #[Title('Students')] class extends Component {
     {
         abort_unless($this->canManageStudents, 403);
         if ($this->deletingId) {
-            Student::findOrFail($this->deletingId)->delete();
+            $student = Student::findOrFail($this->deletingId);
+            abort_if(! $student->end_date, 403);
+            $student->delete();
             Flux::toast(variant: 'success', text: __('Student deleted.'));
         }
 
@@ -368,8 +372,10 @@ new #[Title('Students')] class extends Component {
                                         @endif
                                     @else
                                         <div class="inline-flex items-center gap-1.5">
-                                            <flux:button size="sm" variant="ghost" wire:click="openEdit({{ $student->student_id }})">{{ __('Edit') }}</flux:button>
-                                            <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $student->student_id }})">{{ __('Delete') }}</flux:button>
+                                            <flux:button size="sm" variant="filled" wire:click="openEdit({{ $student->student_id }})">{{ __('Edit') }}</flux:button>
+                                            @if ($student->end_date)
+                                                <flux:button size="sm" variant="danger" wire:click="confirmDelete({{ $student->student_id }})">{{ __('Delete') }}</flux:button>
+                                            @endif
                                         </div>
                                     @endif
                                 </td>
