@@ -10,8 +10,7 @@
             ->whereIn('status', $isTeacher ? ['block', 'demo'] : ['open', 'block', 'demo'])
             ->when($isTeacher, function ($query) use ($teacherName) {
                 $query->where(function ($q) use ($teacherName) {
-                    $q->whereNull('demo_teacher_name')
-                        ->orWhere('demo_teacher_name', $teacherName);
+                    $q->whereNull('demo_teacher_name')->orWhere('demo_teacher_name', $teacherName);
                 });
             })
             ->orderByDesc('lead_id')
@@ -21,16 +20,13 @@
             ? \App\Models\Lead::query()
                 ->where('status', 'booked')
                 ->where(function ($q) use ($teacherName) {
-                    $q->whereNull('demo_teacher_name')
-                        ->orWhere('demo_teacher_name', $teacherName);
+                    $q->whereNull('demo_teacher_name')->orWhere('demo_teacher_name', $teacherName);
                 })
             : null;
         $activeStudentsCount = $bookedLeadsQuery ? (clone $bookedLeadsQuery)->count() : 0;
-        $bookedLeads = $bookedLeadsQuery
-            ? $bookedLeadsQuery->orderByDesc('lead_id')->limit(5)->get()
-            : collect();
+        $bookedLeads = $bookedLeadsQuery ? $bookedLeadsQuery->orderByDesc('lead_id')->limit(5)->get() : collect();
         $reminderDate = request()->string('reminder_date')->toString() ?: now()->toDateString();
-        $callLaterReminders = ! $isTeacher
+        $callLaterReminders = !$isTeacher
             ? \App\Models\Lead::query()
                 ->where('status', 'call_later')
                 ->whereDate('call_later_date', '<=', $reminderDate)
@@ -67,17 +63,19 @@
             $leadsChartMonthInput = request()->string('leads_chart_month')->toString();
 
             try {
-                $chartDay = $leadsChartDateInput !== ''
-                    ? \Illuminate\Support\Carbon::parse($leadsChartDateInput)->startOfDay()
-                    : now()->startOfDay();
+                $chartDay =
+                    $leadsChartDateInput !== ''
+                        ? \Illuminate\Support\Carbon::parse($leadsChartDateInput)->startOfDay()
+                        : now()->startOfDay();
             } catch (\Throwable) {
                 $chartDay = now()->startOfDay();
             }
 
             try {
-                $chartMonth = $leadsChartMonthInput !== ''
-                    ? \Illuminate\Support\Carbon::createFromFormat('Y-m', $leadsChartMonthInput)->startOfMonth()
-                    : $chartDay->copy()->startOfMonth();
+                $chartMonth =
+                    $leadsChartMonthInput !== ''
+                        ? \Illuminate\Support\Carbon::createFromFormat('Y-m', $leadsChartMonthInput)->startOfMonth()
+                        : $chartDay->copy()->startOfMonth();
             } catch (\Throwable) {
                 $chartMonth = $chartDay->copy()->startOfMonth();
             }
@@ -89,7 +87,11 @@
                 ->selectRaw('lead_date, COUNT(*) as aggregate')
                 ->groupBy('lead_date')
                 ->pluck('aggregate', 'lead_date')
-                ->mapWithKeys(fn ($total, $day) => [\Illuminate\Support\Carbon::parse((string) $day)->toDateString() => (int) $total])
+                ->mapWithKeys(
+                    fn($total, $day) => [
+                        \Illuminate\Support\Carbon::parse((string) $day)->toDateString() => (int) $total,
+                    ],
+                )
                 ->all();
 
             $bookedByDay = \App\Models\Lead::query()
@@ -98,7 +100,11 @@
                 ->selectRaw('lead_date, COUNT(*) as aggregate')
                 ->groupBy('lead_date')
                 ->pluck('aggregate', 'lead_date')
-                ->mapWithKeys(fn ($total, $day) => [\Illuminate\Support\Carbon::parse((string) $day)->toDateString() => (int) $total])
+                ->mapWithKeys(
+                    fn($total, $day) => [
+                        \Illuminate\Support\Carbon::parse((string) $day)->toDateString() => (int) $total,
+                    ],
+                )
                 ->all();
 
             for ($dayNumber = 1; $dayNumber <= $monthStart->daysInMonth; $dayNumber++) {
@@ -129,7 +135,7 @@
                 $leadStatusChart[] = [
                     'label' => $label,
                     'count' => $count,
-                    'percent' => $leadsOnChartDate > 0 ? (int) round($count / $leadsOnChartDate * 100) : 0,
+                    'percent' => $leadsOnChartDate > 0 ? (int) round(($count / $leadsOnChartDate) * 100) : 0,
                     'bar' => $leadStatusStyles[$status]['bar'] ?? 'bg-zinc-500',
                     'dot' => $leadStatusStyles[$status]['dot'] ?? 'bg-zinc-500',
                 ];
@@ -137,9 +143,10 @@
 
             $sourceMonthInput = request()->string('source_month')->toString();
             try {
-                $sourceMonth = $sourceMonthInput !== ''
-                    ? \Illuminate\Support\Carbon::createFromFormat('Y-m', $sourceMonthInput)->startOfMonth()
-                    : now()->startOfMonth();
+                $sourceMonth =
+                    $sourceMonthInput !== ''
+                        ? \Illuminate\Support\Carbon::createFromFormat('Y-m', $sourceMonthInput)->startOfMonth()
+                        : now()->startOfMonth();
             } catch (\Throwable) {
                 $sourceMonth = now()->startOfMonth();
             }
@@ -162,15 +169,40 @@
                 'Reference' => ['bar' => 'bg-amber-500', 'dot' => 'bg-amber-500', 'hex' => '#f59e0b'],
             ];
 
+            $sourceDailyRaw = \App\Models\Lead::query()
+                ->whereBetween('lead_date', [$sourceMonthStart->toDateString(), $sourceMonthEnd->toDateString()])
+                ->selectRaw('lead_date, lead_from, COUNT(*) as aggregate')
+                ->groupBy('lead_date', 'lead_from')
+                ->get();
+
+            $sourceDailyLookup = [];
+            foreach ($sourceDailyRaw as $row) {
+                $dKey = \Illuminate\Support\Carbon::parse((string) $row->lead_date)->toDateString();
+                $sourceDailyLookup[$row->lead_from][$dKey] = (int) $row->aggregate;
+            }
+
+            $sourceDailyMax = 1;
             foreach (\App\Models\Lead::LEAD_SOURCES as $source) {
                 $count = (int) ($sourceRows[$source] ?? 0);
+                $dailySeries = [];
+                for ($dayNumber = 1; $dayNumber <= $sourceMonthStart->daysInMonth; $dayNumber++) {
+                    $dKey = $sourceMonthStart->copy()->day($dayNumber)->toDateString();
+                    $dayCount = (int) ($sourceDailyLookup[$source][$dKey] ?? 0);
+                    $sourceDailyMax = max($sourceDailyMax, $dayCount);
+                    $dailySeries[] = [
+                        'date' => $dKey,
+                        'day' => (string) $dayNumber,
+                        'count' => $dayCount,
+                    ];
+                }
                 $leadSourceChart[] = [
                     'label' => $source,
                     'count' => $count,
-                    'percent' => $leadsInSourceMonth > 0 ? (int) round($count / $leadsInSourceMonth * 100) : 0,
+                    'percent' => $leadsInSourceMonth > 0 ? (int) round(($count / $leadsInSourceMonth) * 100) : 0,
                     'bar' => $sourceStyles[$source]['bar'] ?? 'bg-zinc-500',
                     'dot' => $sourceStyles[$source]['dot'] ?? 'bg-zinc-500',
                     'hex' => $sourceStyles[$source]['hex'] ?? '#71717a',
+                    'daily' => $dailySeries,
                 ];
             }
 
@@ -192,10 +224,12 @@
                 ->values();
 
             $teacherOccupation = $teacherNames
-                ->map(fn ($name) => [
-                    'name' => $name,
-                    'count' => (int) ($activeStudentCountsByTeacher[$name] ?? 0),
-                ])
+                ->map(
+                    fn($name) => [
+                        'name' => $name,
+                        'count' => (int) ($activeStudentCountsByTeacher[$name] ?? 0),
+                    ],
+                )
                 ->sortByDesc('count')
                 ->values();
         }
@@ -207,12 +241,15 @@
             <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="absolute -top-20 -right-12 size-64 rounded-full bg-indigo-500/25 blur-3xl"></div>
                 <div class="absolute -bottom-24 left-1/3 size-64 rounded-full bg-emerald-500/20 blur-3xl"></div>
-                <div class="absolute inset-0 bg-[radial-gradient(#ffffff12_1px,transparent_1px)] [background-size:22px_22px]"></div>
+                <div
+                    class="absolute inset-0 bg-[radial-gradient(#ffffff12_1px,transparent_1px)] [background-size:22px_22px]">
+                </div>
             </div>
 
             <div class="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-indigo-300">
+                    <div
+                        class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-indigo-300">
                         <span class="size-1.5 rounded-full bg-emerald-400"></span>
                         {{ str(auth()->user()->role ?? 'user')->replace('_', ' ')->title() }} {{ __('Workspace') }}
                     </div>
@@ -226,12 +263,14 @@
 
                 <div class="flex flex-wrap gap-2.5">
                     @if (auth()->user()?->isSuperAdmin())
-                        <a href="{{ route('courses.index') }}" wire:navigate class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs transition hover:bg-white/20">
+                        <a href="{{ route('courses.index') }}" wire:navigate
+                            class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs transition hover:bg-white/20">
                             {{ __('+ Manage Courses') }}
                         </a>
                     @endif
                     @if (auth()->user()?->canManageLeads())
-                        <a href="{{ route('leads.index', ['create' => 1]) }}" wire:navigate class="rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-zinc-950 shadow-sm transition hover:bg-zinc-200">
+                        <a href="{{ route('leads.index', ['create' => 1]) }}" wire:navigate
+                            class="rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-zinc-950 shadow-sm transition hover:bg-zinc-200">
                             {{ __('+ Add Leads') }}
                         </a>
                     @endif
@@ -243,68 +282,90 @@
         <div @class([
             'grid gap-4 sm:grid-cols-2',
             'xl:grid-cols-4' => auth()->user()?->isSuperAdmin(),
-            'xl:grid-cols-3' => ! auth()->user()?->isSuperAdmin() && auth()->user()?->canManageLeads(),
-            'xl:grid-cols-2' => ! auth()->user()?->canManageLeads(),
+            'xl:grid-cols-3' =>
+                !auth()->user()?->isSuperAdmin() && auth()->user()?->canManageLeads(),
+            'xl:grid-cols-2' => !auth()->user()?->canManageLeads(),
         ])>
             @if (auth()->user()?->isSuperAdmin())
-                <a href="{{ route('admin-users.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-amber-500/50">
+                <a href="{{ route('admin-users.index') }}" wire:navigate
+                    class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-amber-500/50">
                     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500"></div>
                     <div class="flex items-center justify-between">
-                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Admin Users') }}</p>
-                        <span class="flex size-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                            {{ __('Admin Users') }}</p>
+                        <span
+                            class="flex size-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
                             <flux:icon name="users" class="size-4" />
                         </span>
                     </div>
-                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $adminUsersCount }}</p>
-                    <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ __('Super Admins, Teachers & Sales') }}</p>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                        {{ $adminUsersCount }}</p>
+                    <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                        {{ __('Super Admins, Teachers & Sales') }}</p>
                 </a>
             @endif
 
             @if (auth()->user()?->canManageLeads())
-                <a href="{{ route('leads.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-emerald-500/50">
+                <a href="{{ route('leads.index') }}" wire:navigate
+                    class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-emerald-500/50">
                     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
                     <div class="flex items-center justify-between">
-                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Leads') }}</p>
-                        <span class="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                            {{ __('Leads') }}</p>
+                        <span
+                            class="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
                             <flux:icon name="funnel" class="size-4" />
                         </span>
                     </div>
-                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $leadsCount }}</p>
-                    <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">{{ __('Open, Demo & Moved pipeline') }}</p>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                        {{ $leadsCount }}</p>
+                    <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                        {{ __('Open, Demo & Moved pipeline') }}</p>
                 </a>
             @endif
 
-            <a href="{{ route('students.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-sky-500/50">
+            <a href="{{ route('students.index') }}" wire:navigate
+                class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-sky-500/50">
                 <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-500"></div>
                 <div class="flex items-center justify-between">
-                    <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Students') }}</p>
-                    <span class="flex size-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+                    <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                        {{ __('Students') }}</p>
+                    <span
+                        class="flex size-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
                         <flux:icon name="academic-cap" class="size-4" />
                     </span>
                 </div>
-                <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $studentsCount }}</p>
+                <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                    {{ $studentsCount }}</p>
                 <p class="mt-1 text-xs text-sky-600 dark:text-sky-400">{{ __('Enrolled & assigned to teachers') }}</p>
             </a>
 
-            <a href="{{ route('courses.index') }}" wire:navigate class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-indigo-500/50">
+            <a href="{{ route('courses.index') }}" wire:navigate
+                class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-indigo-500/50">
                 <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 to-sky-500"></div>
                 <div class="flex items-center justify-between">
-                    <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Courses') }}</p>
-                    <span class="flex size-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                    <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                        {{ __('Courses') }}</p>
+                    <span
+                        class="flex size-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
                         <flux:icon name="book-open" class="size-4" />
                     </span>
                 </div>
-                <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $coursesCount }}</p>
+                <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $coursesCount }}
+                </p>
                 <p class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">{{ __('Active curriculum catalog') }}</p>
             </a>
         </div>
 
         @if ($isSuperAdmin)
             <div class="grid gap-6 lg:grid-cols-12">
-                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                <div
+                    class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
-                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads by date') }}</h2>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads by date') }}
+                            </h2>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400">
                                 {{ $chartMonth->format('F Y') }}
                                 · {{ __(':count leads this month', ['count' => $leadsInChartMonth]) }}
@@ -312,18 +373,14 @@
                         </div>
                         <form method="GET" action="{{ route('dashboard') }}">
                             <input type="hidden" name="leads_chart_date" value="{{ $chartDay->toDateString() }}" />
-                            <input
-                                type="month"
-                                name="leads_chart_month"
-                                value="{{ $chartMonth->format('Y-m') }}"
-                                onchange="this.form.submit()"
-                                aria-label="{{ __('Select month and year') }}"
-                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                            />
+                            <input type="month" name="leads_chart_month" value="{{ $chartMonth->format('Y-m') }}"
+                                onchange="this.form.submit()" aria-label="{{ __('Select month and year') }}"
+                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" />
                         </form>
                     </div>
                     <div class="px-4 py-4 sm:px-6">
-                        <div class="mb-3 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                        <div
+                            class="mb-3 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
                             <span class="inline-flex items-center gap-1.5">
                                 <span class="size-2.5 rounded-full bg-indigo-500"></span>
                                 {{ __('Total Leads') }} ({{ $leadsInChartMonth }})
@@ -334,87 +391,131 @@
                             </span>
                         </div>
                         @php
-                            $plot = ['width' => 640, 'height' => 260, 'left' => 36, 'right' => 12, 'top' => 20, 'bottom' => 28];
+                            $plot = [
+                                'width' => 640,
+                                'height' => 260,
+                                'left' => 36,
+                                'right' => 12,
+                                'top' => 20,
+                                'bottom' => 28,
+                            ];
                             $plotWidth = $plot['width'] - $plot['left'] - $plot['right'];
                             $plotHeight = $plot['height'] - $plot['top'] - $plot['bottom'];
                             $pointCount = count($dailyLeadChart);
                             $linePoints = [];
                             foreach ($dailyLeadChart as $index => $day) {
-                                $x = $plot['left'] + ($pointCount <= 1 ? $plotWidth / 2 : ($index / ($pointCount - 1)) * $plotWidth);
-                                $y = $plot['top'] + $plotHeight - (($day['count'] / $chartMax) * $plotHeight);
-                                $bookedY = $plot['top'] + $plotHeight - (($day['booked_count'] / $chartMax) * $plotHeight);
+                                $x =
+                                    $plot['left'] +
+                                    ($pointCount <= 1 ? $plotWidth / 2 : ($index / ($pointCount - 1)) * $plotWidth);
+                                $y = $plot['top'] + $plotHeight - ($day['count'] / $chartMax) * $plotHeight;
+                                $bookedY =
+                                    $plot['top'] + $plotHeight - ($day['booked_count'] / $chartMax) * $plotHeight;
                                 $linePoints[] = array_merge($day, [
                                     'x' => round($x, 1),
                                     'y' => round($y, 1),
                                     'booked_y' => round($bookedY, 1),
                                 ]);
                             }
-                            $linePath = collect($linePoints)->map(fn ($point) => $point['x'].','.$point['y'])->implode(' ');
-                            $bookedLinePath = collect($linePoints)->map(fn ($point) => $point['x'].','.$point['booked_y'])->implode(' ');
+                            $linePath = collect($linePoints)
+                                ->map(fn($point) => $point['x'] . ',' . $point['y'])
+                                ->implode(' ');
+                            $bookedLinePath = collect($linePoints)
+                                ->map(fn($point) => $point['x'] . ',' . $point['booked_y'])
+                                ->implode(' ');
                             $baseline = $plot['top'] + $plotHeight;
                             $yTicks = array_values(array_unique([0, (int) round($chartMax / 2), $chartMax]));
                             sort($yTicks);
                         @endphp
-                        <svg viewBox="0 0 {{ $plot['width'] }} {{ $plot['height'] }}" class="h-72 w-full" role="img" aria-label="{{ __('Leads by date') }}">
+                        <svg viewBox="0 0 {{ $plot['width'] }} {{ $plot['height'] }}" class="h-72 w-full"
+                            role="img" aria-label="{{ __('Leads by date') }}">
                             @foreach ($yTicks as $tick)
                                 @php
-                                    $tickY = round($plot['top'] + $plotHeight - (($tick / $chartMax) * $plotHeight), 1);
+                                    $tickY = round($plot['top'] + $plotHeight - ($tick / $chartMax) * $plotHeight, 1);
                                 @endphp
-                                <line x1="{{ $plot['left'] }}" y1="{{ $tickY }}" x2="{{ $plot['width'] - $plot['right'] }}" y2="{{ $tickY }}" stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1" stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
-                                <text x="0" y="{{ $tickY + 3 }}" fill="#a1a1aa" class="fill-zinc-400" font-size="10">{{ $tick }}</text>
+                                <line x1="{{ $plot['left'] }}" y1="{{ $tickY }}"
+                                    x2="{{ $plot['width'] - $plot['right'] }}" y2="{{ $tickY }}"
+                                    stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1"
+                                    stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
+                                <text x="0" y="{{ $tickY + 3 }}" fill="#a1a1aa" class="fill-zinc-400"
+                                    font-size="10">{{ $tick }}</text>
                             @endforeach
 
                             @if ($linePath !== '')
-                                <polyline points="{{ $linePath }}" fill="none" stroke="#6366f1" class="stroke-indigo-500" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
-                                <polyline points="{{ $bookedLinePath }}" fill="none" stroke="#10b981" class="stroke-emerald-500" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                                <polyline points="{{ $linePath }}" fill="none" stroke="#6366f1"
+                                    class="stroke-indigo-500" stroke-width="2.5" stroke-linejoin="round"
+                                    stroke-linecap="round" />
+                                <polyline points="{{ $bookedLinePath }}" fill="none" stroke="#10b981"
+                                    class="stroke-emerald-500" stroke-width="2.5" stroke-linejoin="round"
+                                    stroke-linecap="round" />
                             @endif
 
                             @foreach ($linePoints as $point)
-                                <a href="{{ route('dashboard', ['leads_chart_month' => $chartMonth->format('Y-m'), 'leads_chart_date' => $point['date']]) }}">
-                                    <title>{{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}: {{ $point['count'] }} {{ __('leads') }}, {{ $point['booked_count'] }} {{ __('booked') }}</title>
+                                <a
+                                    href="{{ route('dashboard', ['leads_chart_month' => $chartMonth->format('Y-m'), 'leads_chart_date' => $point['date']]) }}">
+                                    <title>{{ \Illuminate\Support\Carbon::parse($point['date'])->format('d/m/Y') }}:
+                                        {{ $point['count'] }} {{ __('leads') }}, {{ $point['booked_count'] }}
+                                        {{ __('booked') }}</title>
                                     @if ($point['selected'])
-                                        <line x1="{{ $point['x'] }}" y1="{{ $plot['top'] }}" x2="{{ $point['x'] }}" y2="{{ $baseline }}" class="stroke-indigo-300 dark:stroke-indigo-500/50" stroke-width="1" stroke-dasharray="3 3" />
+                                        <line x1="{{ $point['x'] }}" y1="{{ $plot['top'] }}"
+                                            x2="{{ $point['x'] }}" y2="{{ $baseline }}"
+                                            class="stroke-indigo-300 dark:stroke-indigo-500/50" stroke-width="1"
+                                            stroke-dasharray="3 3" />
                                     @endif
-                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="10" fill="transparent" />
-                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="{{ $point['selected'] ? 4.5 : 3 }}" fill="{{ $point['selected'] ? '#4f46e5' : ($point['count'] > 0 ? '#6366f1' : '#d4d4d8') }}" @class([
-                                        'fill-indigo-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
-                                        'fill-indigo-500' => ! $point['selected'] && $point['count'] > 0,
-                                        'fill-zinc-300 dark:fill-zinc-600' => ! $point['selected'] && $point['count'] === 0,
-                                    ]) stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
-                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['booked_y'] }}" r="{{ $point['selected'] ? 4.5 : 3 }}" fill="{{ $point['selected'] ? '#059669' : ($point['booked_count'] > 0 ? '#10b981' : '#d4d4d8') }}" @class([
-                                        'fill-emerald-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
-                                        'fill-emerald-500' => ! $point['selected'] && $point['booked_count'] > 0,
-                                        'fill-zinc-300 dark:fill-zinc-600' => ! $point['selected'] && $point['booked_count'] === 0,
-                                    ]) stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
-                                    <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}" text-anchor="middle" font-size="9" fill="{{ $point['selected'] ? '#4f46e5' : '#a1a1aa' }}" @class([
-                                        'fill-indigo-600 font-semibold' => $point['selected'],
-                                        'fill-zinc-400' => ! $point['selected'],
-                                    ])>{{ $point['day'] }}</text>
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="10"
+                                        fill="transparent" />
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}"
+                                        r="{{ $point['selected'] ? 4.5 : 3 }}"
+                                        fill="{{ $point['selected'] ? '#4f46e5' : ($point['count'] > 0 ? '#6366f1' : '#d4d4d8') }}"
+                                        @class([
+                                            'fill-indigo-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
+                                            'fill-indigo-500' => !$point['selected'] && $point['count'] > 0,
+                                            'fill-zinc-300 dark:fill-zinc-600' =>
+                                                !$point['selected'] && $point['count'] === 0,
+                                        ])
+                                        stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['booked_y'] }}"
+                                        r="{{ $point['selected'] ? 4.5 : 3 }}"
+                                        fill="{{ $point['selected'] ? '#059669' : ($point['booked_count'] > 0 ? '#10b981' : '#d4d4d8') }}"
+                                        @class([
+                                            'fill-emerald-600 stroke-white dark:stroke-zinc-900' => $point['selected'],
+                                            'fill-emerald-500' => !$point['selected'] && $point['booked_count'] > 0,
+                                            'fill-zinc-300 dark:fill-zinc-600' =>
+                                                !$point['selected'] && $point['booked_count'] === 0,
+                                        ])
+                                        stroke-width="{{ $point['selected'] ? 2 : 0 }}" />
+                                    <text x="{{ $point['x'] }}" y="{{ $plot['height'] - 8 }}" text-anchor="middle"
+                                        font-size="9" fill="{{ $point['selected'] ? '#4f46e5' : '#a1a1aa' }}"
+                                        @class([
+                                            'fill-indigo-600 font-semibold' => $point['selected'],
+                                            'fill-zinc-400' => !$point['selected'],
+                                        ])>{{ $point['day'] }}</text>
                                 </a>
                             @endforeach
                         </svg>
                     </div>
                 </div>
 
-                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                <div
+                    class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
-                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Leads on :date', ['date' => $chartDay->format('d/m/Y')]) }}</h2>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Split by status for the selected lead date') }}</p>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+                                {{ __('Leads on :date', ['date' => $chartDay->format('d/m/Y')]) }}</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ __('Split by status for the selected lead date') }}</p>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <form method="GET" action="{{ route('dashboard') }}">
-                                <input type="hidden" name="leads_chart_month" value="{{ $chartMonth->format('Y-m') }}" />
-                                <input
-                                    type="date"
-                                    name="leads_chart_date"
-                                    value="{{ $chartDay->toDateString() }}"
-                                    onchange="this.form.submit()"
+                                <input type="hidden" name="leads_chart_month"
+                                    value="{{ $chartMonth->format('Y-m') }}" />
+                                <input type="date" name="leads_chart_date"
+                                    value="{{ $chartDay->toDateString() }}" onchange="this.form.submit()"
                                     aria-label="{{ __('Select lead date') }}"
-                                    class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                                />
+                                    class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" />
                             </form>
-                            <span class="inline-flex min-w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-lg font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+                            <span
+                                class="inline-flex min-w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-lg font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
                                 {{ $leadsOnChartDate }}
                             </span>
                         </div>
@@ -423,7 +524,8 @@
                         @foreach ($leadStatusChart as $status)
                             <div>
                                 <div class="flex items-center justify-between text-xs">
-                                    <span class="inline-flex items-center gap-2 font-medium text-zinc-700 dark:text-zinc-200">
+                                    <span
+                                        class="inline-flex items-center gap-2 font-medium text-zinc-700 dark:text-zinc-200">
                                         <span class="size-2 rounded-full {{ $status['dot'] }}"></span>
                                         {{ __($status['label']) }}
                                     </span>
@@ -433,12 +535,14 @@
                                     </span>
                                 </div>
                                 <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                    <div class="h-full rounded-full {{ $status['bar'] }}" style="width: {{ $status['percent'] }}%"></div>
+                                    <div class="h-full rounded-full {{ $status['bar'] }}"
+                                        style="width: {{ $status['percent'] }}%"></div>
                                 </div>
                             </div>
                         @endforeach
                         @if ($leadsOnChartDate === 0)
-                            <p class="text-center text-sm text-zinc-500 dark:text-zinc-400">{{ __('No leads recorded on this date.') }}</p>
+                            <p class="text-center text-sm text-zinc-500 dark:text-zinc-400">
+                                {{ __('No leads recorded on this date.') }}</p>
                         @endif
                     </div>
                 </div>
@@ -446,30 +550,30 @@
 
             <!-- Second Row: Lead Source (Left, Month Filter) & Active Students (Right, Date Filter) -->
             <div class="grid gap-6 lg:grid-cols-12">
-                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                <div
+                    class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
-                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Lead Source') }}</h2>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Lead Source') }}
+                            </h2>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400">
                                 {{ $sourceMonth->format('F Y') }}
                                 · {{ __(':count leads this month', ['count' => $leadsInSourceMonth]) }}
                             </p>
                         </div>
                         <form method="GET" action="{{ route('dashboard') }}">
-                            <input type="hidden" name="leads_chart_month" value="{{ $chartMonth->format('Y-m') }}" />
+                            <input type="hidden" name="leads_chart_month"
+                                value="{{ $chartMonth->format('Y-m') }}" />
                             <input type="hidden" name="leads_chart_date" value="{{ $chartDay->toDateString() }}" />
-                            <input
-                                type="month"
-                                name="source_month"
-                                value="{{ $sourceMonth->format('Y-m') }}"
-                                onchange="this.form.submit()"
-                                aria-label="{{ __('Select lead source month') }}"
-                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                            />
+                            <input type="month" name="source_month" value="{{ $sourceMonth->format('Y-m') }}"
+                                onchange="this.form.submit()" aria-label="{{ __('Select lead source month') }}"
+                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" />
                         </form>
                     </div>
                     <div class="px-4 py-5 sm:px-6">
-                        <div class="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                        <div
+                            class="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-300">
                             @foreach ($leadSourceChart as $sourceItem)
                                 <span class="inline-flex items-center gap-1.5">
                                     <span class="size-2.5 rounded-full {{ $sourceItem['dot'] }}"></span>
@@ -478,52 +582,110 @@
                             @endforeach
                         </div>
                         @php
-                            $srcPlot = ['width' => 640, 'height' => 240, 'left' => 36, 'right' => 16, 'top' => 24, 'bottom' => 32];
+                            $srcPlot = [
+                                'width' => 640,
+                                'height' => 240,
+                                'left' => 36,
+                                'right' => 12,
+                                'top' => 20,
+                                'bottom' => 28,
+                            ];
                             $srcWidth = $srcPlot['width'] - $srcPlot['left'] - $srcPlot['right'];
                             $srcHeight = $srcPlot['height'] - $srcPlot['top'] - $srcPlot['bottom'];
-                            $srcMax = max(1, ...array_column($leadSourceChart, 'count'));
+                            $srcMax = max(1, $sourceDailyMax ?? 1);
                             $srcTicks = array_values(array_unique([0, (int) round($srcMax / 2), $srcMax]));
                             sort($srcTicks);
-                            $srcCount = count($leadSourceChart);
-                            $slotWidth = $srcCount > 0 ? $srcWidth / $srcCount : $srcWidth;
-                            $barWidth = min(44, round($slotWidth * 0.5, 1));
+                            $srcDaysCount = $sourceMonth->daysInMonth;
                             $srcBaseline = $srcPlot['top'] + $srcHeight;
                         @endphp
-                        <svg viewBox="0 0 {{ $srcPlot['width'] }} {{ $srcPlot['height'] }}" class="h-64 w-full" role="img" aria-label="{{ __('Lead Source') }}">
+                        <svg viewBox="0 0 {{ $srcPlot['width'] }} {{ $srcPlot['height'] }}" class="h-64 w-full"
+                            role="img" aria-label="{{ __('Lead Source') }}">
                             @foreach ($srcTicks as $tick)
                                 @php
-                                    $tickY = round($srcPlot['top'] + $srcHeight - (($tick / $srcMax) * $srcHeight), 1);
+                                    $tickY = round($srcPlot['top'] + $srcHeight - ($tick / $srcMax) * $srcHeight, 1);
                                 @endphp
-                                <line x1="{{ $srcPlot['left'] }}" y1="{{ $tickY }}" x2="{{ $srcPlot['width'] - $srcPlot['right'] }}" y2="{{ $tickY }}" stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1" stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
-                                <text x="0" y="{{ $tickY + 3 }}" fill="#a1a1aa" class="fill-zinc-400" font-size="10">{{ $tick }}</text>
+                                <line x1="{{ $srcPlot['left'] }}" y1="{{ $tickY }}"
+                                    x2="{{ $srcPlot['width'] - $srcPlot['right'] }}" y2="{{ $tickY }}"
+                                    stroke="#e4e4e7" class="stroke-zinc-200 dark:stroke-zinc-700" stroke-width="1"
+                                    stroke-dasharray="{{ $tick > 0 ? '4 4' : '0' }}" />
+                                <text x="0" y="{{ $tickY + 3 }}" fill="#a1a1aa" class="fill-zinc-400"
+                                    font-size="10">{{ $tick }}</text>
                             @endforeach
 
-                            @foreach ($leadSourceChart as $idx => $sourceItem)
+                            @for ($dayIdx = 0; $dayIdx < $srcDaysCount; $dayIdx++)
                                 @php
-                                    $barHeight = $sourceItem['count'] > 0 ? max(4, round(($sourceItem['count'] / $srcMax) * $srcHeight, 1)) : 2;
-                                    $centerX = round($srcPlot['left'] + ($idx + 0.5) * $slotWidth, 1);
-                                    $barX = round($centerX - ($barWidth / 2), 1);
-                                    $barY = round($srcBaseline - $barHeight, 1);
+                                    $dayX = round(
+                                        $srcPlot['left'] +
+                                            ($srcDaysCount <= 1
+                                                ? $srcWidth / 2
+                                                : ($dayIdx / ($srcDaysCount - 1)) * $srcWidth),
+                                        1,
+                                    );
                                 @endphp
-                                <g>
-                                    <title>{{ $sourceItem['label'] }}: {{ $sourceItem['count'] }} ({{ $sourceItem['percent'] }}%)</title>
-                                    <rect
-                                        x="{{ $barX }}"
-                                        y="{{ $barY }}"
-                                        width="{{ $barWidth }}"
-                                        height="{{ $barHeight }}"
-                                        rx="4"
-                                        fill="{{ $sourceItem['count'] > 0 ? $sourceItem['hex'] : '#e4e4e7' }}"
-                                    />
-                                    @if ($sourceItem['count'] > 0)
-                                        <text x="{{ $centerX }}" y="{{ $barY - 6 }}" text-anchor="middle" font-size="10" font-weight="600" fill="{{ $sourceItem['hex'] }}">
-                                            {{ $sourceItem['count'] }}
-                                        </text>
+                                <text x="{{ $dayX }}" y="{{ $srcPlot['height'] - 8 }}" text-anchor="middle"
+                                    font-size="9" fill="#a1a1aa">{{ $dayIdx + 1 }}</text>
+                            @endfor
+
+                            @foreach ($leadSourceChart as $sourceItem)
+                                @php
+                                    $pts = [];
+                                    foreach ($sourceItem['daily'] as $idx => $dPoint) {
+                                        $px = round(
+                                            $srcPlot['left'] +
+                                                ($srcDaysCount <= 1
+                                                    ? $srcWidth / 2
+                                                    : ($idx / ($srcDaysCount - 1)) * $srcWidth),
+                                            1,
+                                        );
+                                        $py = round(
+                                            $srcPlot['top'] + $srcHeight - ($dPoint['count'] / $srcMax) * $srcHeight,
+                                            1,
+                                        );
+                                        $pts[] = [
+                                            'x' => $px,
+                                            'y' => $py,
+                                            'count' => $dPoint['count'],
+                                            'date' => $dPoint['date'],
+                                        ];
+                                    }
+                                    $smoothPath = '';
+                                    foreach ($pts as $i => $pt) {
+                                        if ($i === 0) {
+                                            $smoothPath = 'M ' . $pt['x'] . ' ' . $pt['y'];
+                                        } else {
+                                            $prev = $pts[$i - 1];
+                                            $cx = round(($prev['x'] + $pt['x']) / 2, 1);
+                                            $smoothPath .=
+                                                ' C ' .
+                                                $cx .
+                                                ' ' .
+                                                $prev['y'] .
+                                                ', ' .
+                                                $cx .
+                                                ' ' .
+                                                $pt['y'] .
+                                                ', ' .
+                                                $pt['x'] .
+                                                ' ' .
+                                                $pt['y'];
+                                        }
+                                    }
+                                @endphp
+                                @if ($smoothPath !== '')
+                                    <path d="{{ $smoothPath }}" fill="none" stroke="{{ $sourceItem['hex'] }}"
+                                        stroke-width="2" stroke-linecap="round"
+                                        opacity="{{ $sourceItem['count'] > 0 ? '0.95' : '0.3' }}" />
+                                @endif
+                                @foreach ($pts as $pt)
+                                    @if ($pt['count'] > 0)
+                                        <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="3.5"
+                                            fill="{{ $sourceItem['hex'] }}" stroke="#ffffff" stroke-width="1.5">
+                                            <title>{{ $sourceItem['label'] }}
+                                                ({{ \Illuminate\Support\Carbon::parse($pt['date'])->format('d/m/Y') }}):
+                                                {{ $pt['count'] }}</title>
+                                        </circle>
                                     @endif
-                                    <text x="{{ $centerX }}" y="{{ $srcPlot['height'] - 10 }}" text-anchor="middle" font-size="10" fill="#71717a">
-                                        {{ $sourceItem['label'] }}
-                                    </text>
-                                </g>
+                                @endforeach
                             @endforeach
                         </svg>
                         @if ($leadsInSourceMonth === 0)
@@ -534,23 +696,30 @@
                     </div>
                 </div>
 
-                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                <div
+                    class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
-                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Teacher Occupation') }}</h2>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Active students with teacher') }}</p>
+                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+                                {{ __('Teacher Occupancy') }}</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ __('Active students with teacher') }}</p>
                         </div>
-                        <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate class="inline-flex min-w-10 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-lg font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
+                        <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate
+                            class="inline-flex min-w-10 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-lg font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
                             {{ $totalActiveStudentsCount }}
                         </a>
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                         @forelse ($teacherOccupation as $teacherRow)
-                            <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                            <div
+                                class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
                                 <span class="truncate font-medium text-zinc-900 dark:text-white">
                                     {{ $teacherRow['name'] }}
                                 </span>
-                                <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                                <span
+                                    class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
                                     {{ $teacherRow['count'] }}
                                 </span>
                             </div>
@@ -566,183 +735,220 @@
 
         <!-- Two-Column Insights (hidden for Super Admin) -->
         @unless ($isSuperAdmin)
-        <div class="grid gap-6 lg:grid-cols-12">
-            <!-- Left Panel: Recent Leads (Open/Block/Demo for Sales/Admin, Block/Demo for Teacher) -->
-            <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
-                <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
-                    <div>
-                        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
-                            {{ $isTeacher ? __('Blocked & Demo Leads') : __('Recent Leads') }}
-                        </h2>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                            {{ $isTeacher ? __('Scheduled demo and blocked sessions') : __('Latest admissions inquiries across courses') }}
-                        </p>
-                    </div>
-                    @if (auth()->user()?->canManageLeads())
-                        <a href="{{ route('leads.index') }}" wire:navigate class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                            {{ __('View all') }} &rarr;
-                        </a>
-                    @endif
-                </div>
-                <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
-                    @forelse ($recentLeads as $lead)
-                        <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                            <div>
-                                <p class="font-medium text-zinc-900 dark:text-white">
-                                    {{ $lead->student_name ?: $lead->student_phone_no }}
-                                    <span class="ml-1 font-mono text-xs text-zinc-400">{{ $lead->lead_number }}</span>
-                                </p>
-                                <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                    {{ $lead->course_interested ?: __('No course selected') }}
-                                    &bull; {{ $lead->student_phone_no }}
-                                    {{ $lead->student_class ? '• '.$lead->student_class : '' }}
-                                    {{ $lead->student_school ? '• '.$lead->student_school : '' }}
-                                    @if ($lead->status === 'block' && $lead->demo_datetime)
-                                        &bull; {{ __('Demo:') }} {{ $lead->demo_datetime->format('d/m/Y h:i A') }}
-                                    @endif
-                                    @if ($lead->demo_teacher_name)
-                                        &bull; <span class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Demo by:') }} {{ $lead->demo_teacher_name }}</span>
-                                    @endif
-                                </p>
-                            </div>
-                            <div class="flex items-center gap-2.5">
-                                <span @class([
-                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                                    'bg-sky-500 text-white shadow-xs' => $lead->status === 'open',
-                                    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' => $lead->status === 'call_later',
-                                    'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' => $lead->status === 'not_interested',
-                                    'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' => $lead->status === 'block',
-                                    'bg-purple-600 text-white shadow-xs' => $lead->status === 'demo',
-                                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $lead->status === 'booked',
-                                ])>
-                                    @if ($lead->status === 'demo' && $lead->demo_completed_at)
-                                        {{ __('Demo Completed') }}
-                                    @else
-                                        {{ \App\Models\Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
-                                    @endif
-                                </span>
-                                @if (auth()->user()?->canManageLeads())
-                                    @if ($lead->demo_completed_at)
-                                        <a href="{{ route('leads.show', ['lead' => $lead->lead_id, 'status' => 'booked']) }}" wire:navigate class="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200">
-                                            {{ __('Booked') }}
-                                        </a>
-                                    @else
-                                        <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}" wire:navigate class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                            {{ __('Update') }}
-                                        </a>
-                                    @endif
-                                @elseif ($isTeacher)
-                                    <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $lead->lead_id }} })" class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                        {{ __('Update') }}
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
-                    @empty
-                        <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ $isTeacher ? __('No blocked or demo leads yet.') : __('No leads yet. Create your first lead from the Leads section in the left sidebar.') }}
-                        </div>
-                    @endforelse
-                </div>
-            </div>
-
-            <!-- Right Panel: Booked (for Teacher) or Today's Reminders (for Sales/Admin) -->
-            @if ($isTeacher)
-                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-                    <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
-                        <div>
-                            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Active Students') }}</h2>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Currently studying students') }}</p>
-                        </div>
-                        <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate class="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[20px] leading-none font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
-                            {{ $activeStudentsCount }}
-                        </a>
-                    </div>
-                    <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
-                        @forelse ($bookedLeads as $booked)
-                            <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                                <div class="min-w-0">
-                                    <p class="truncate font-medium text-zinc-900 dark:text-white">
-                                        {{ $booked->student_name ?: $booked->student_phone_no }}
-                                        <span class="ml-1 font-mono text-xs text-zinc-400">{{ $booked->lead_number }}</span>
-                                    </p>
-                                    <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ $booked->course_interested ?: __('No course selected') }}
-                                        &bull; {{ $booked->student_phone_no }}
-                                    </p>
-                                </div>
-                                <div class="flex shrink-0 items-center gap-2">
-                                    <button type="button" onclick="Livewire.dispatch('open-teacher-activity-history-modal', { leadId: {{ $booked->lead_id }} })" title="{{ __('Recent Activities') }}" aria-label="{{ __('Recent Activities') }}" class="cursor-pointer inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
-                                        <flux:icon name="clock" class="size-4" />
-                                    </button>
-                                    <button type="button" onclick="Livewire.dispatch('open-teacher-activity-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-200 dark:bg-orange-500/15 dark:text-orange-300">
-                                        {{ __('Update Activity') }}
-                                    </button>
-                                    <button type="button" onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $booked->lead_id }} })" class="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs transition hover:bg-emerald-700">
-                                        {{ __('Booking details') }}
-                                    </button>
-                                </div>
-                            </div>
-                        @empty
-                            <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                                {{ __('No booked leads yet.') }}
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
-            @else
-                <!-- Today's Reminders (Call Later) -->
-                <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+            <div class="grid gap-6 lg:grid-cols-12">
+                <!-- Left Panel: Recent Leads (Open/Block/Demo for Sales/Admin, Block/Demo for Teacher) -->
+                <div
+                    class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
+                    <div
+                        class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
                         <div>
                             <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
-                                {{ __("Today's Reminders") }}
-                                <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400">({{ \Illuminate\Support\Carbon::parse($reminderDate)->format('d/m/Y') }})</span>
+                                {{ $isTeacher ? __('Blocked & Demo Leads') : __('Recent Leads') }}
                             </h2>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Scheduled Call Later follow-ups') }}</p>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ $isTeacher ? __('Scheduled demo and blocked sessions') : __('Latest admissions inquiries across courses') }}
+                            </p>
                         </div>
-                        <form method="GET" action="{{ route('dashboard') }}">
-                            <input
-                                type="date"
-                                name="reminder_date"
-                                value="{{ $reminderDate }}"
-                                onchange="this.form.submit()"
-                                aria-label="{{ __('Select reminder date') }}"
-                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                            />
-                        </form>
+                        @if (auth()->user()?->canManageLeads())
+                            <a href="{{ route('leads.index') }}" wire:navigate
+                                class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                {{ __('View all') }} &rarr;
+                            </a>
+                        @endif
                     </div>
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
-                        @forelse ($callLaterReminders as $reminder)
-                            <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                                <div class="min-w-0">
-                                    <p class="truncate font-medium text-zinc-900 dark:text-white">
-                                        {{ $reminder->student_name ?: $reminder->student_phone_no }}
-                                        <span class="ml-1 font-mono text-xs text-zinc-400">{{ $reminder->lead_number }}</span>
-                                        @if ($reminder->call_later_date && $reminder->call_later_date->toDateString() < $reminderDate)
-                                            <span class="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                                                {{ $reminder->call_later_date->format('d/m/Y') }}
-                                            </span>
+                        @forelse ($recentLeads as $lead)
+                            <div
+                                class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                                <div>
+                                    <p class="font-medium text-zinc-900 dark:text-white">
+                                        {{ $lead->student_name ?: $lead->student_phone_no }}
+                                        <span
+                                            class="ml-1 font-mono text-xs text-zinc-400">{{ $lead->lead_number }}</span>
+                                    </p>
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                        {{ $lead->course_interested ?: __('No course selected') }}
+                                        &bull; {{ $lead->student_phone_no }}
+                                        {{ $lead->student_class ? '• ' . $lead->student_class : '' }}
+                                        {{ $lead->student_school ? '• ' . $lead->student_school : '' }}
+                                        @if ($lead->status === 'block' && $lead->demo_datetime)
+                                            &bull; {{ __('Demo:') }} {{ $lead->demo_datetime->format('d/m/Y h:i A') }}
+                                        @endif
+                                        @if ($lead->demo_teacher_name)
+                                            &bull; <span
+                                                class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Demo by:') }}
+                                                {{ $lead->demo_teacher_name }}</span>
                                         @endif
                                     </p>
-                                    <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ $reminder->student_phone_no }}
-                                        {{ $reminder->call_later_comment ? '• '.$reminder->call_later_comment : '' }}
-                                    </p>
                                 </div>
-                                <a href="{{ route('leads.index', ['edit' => $reminder->lead_id]) }}" wire:navigate class="shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                    {{ __('Update') }}
-                                </a>
+                                <div class="flex items-center gap-2.5">
+                                    <span @class([
+                                        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                        'bg-sky-500 text-white shadow-xs' => $lead->status === 'open',
+                                        'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' =>
+                                            $lead->status === 'call_later',
+                                        'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' =>
+                                            $lead->status === 'not_interested',
+                                        'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' =>
+                                            $lead->status === 'block',
+                                        'bg-purple-600 text-white shadow-xs' => $lead->status === 'demo',
+                                        'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' =>
+                                            $lead->status === 'booked',
+                                    ])>
+                                        @if ($lead->status === 'demo' && $lead->demo_completed_at)
+                                            {{ __('Demo Completed') }}
+                                        @else
+                                            {{ \App\Models\Lead::STATUSES[$lead->status] ?? str($lead->status)->replace('_', ' ')->title() }}
+                                        @endif
+                                    </span>
+                                    @if (auth()->user()?->canManageLeads())
+                                        @if ($lead->demo_completed_at)
+                                            <a href="{{ route('leads.show', ['lead' => $lead->lead_id, 'status' => 'booked']) }}"
+                                                wire:navigate
+                                                class="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200">
+                                                {{ __('Booked') }}
+                                            </a>
+                                        @else
+                                            <a href="{{ route('leads.index', ['edit' => $lead->lead_id]) }}"
+                                                wire:navigate
+                                                class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                                {{ __('Update') }}
+                                            </a>
+                                        @endif
+                                    @elseif ($isTeacher)
+                                        <button type="button"
+                                            onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $lead->lead_id }} })"
+                                            class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                            {{ __('Update') }}
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
                         @empty
                             <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                                {{ __('No Call Later reminders for :date.', ['date' => \Illuminate\Support\Carbon::parse($reminderDate)->format('d/m/Y')]) }}
+                                {{ $isTeacher ? __('No blocked or demo leads yet.') : __('No leads yet. Create your first lead from the Leads section in the left sidebar.') }}
                             </div>
                         @endforelse
                     </div>
                 </div>
-            @endif
-        </div>
+
+                <!-- Right Panel: Booked (for Teacher) or Today's Reminders (for Sales/Admin) -->
+                @if ($isTeacher)
+                    <div
+                        class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+                        <div
+                            class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                            <div>
+                                <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+                                    {{ __('Active Students') }}
+                                </h2>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                    {{ __('Currently studying students') }}
+                                </p>
+                            </div>
+                            <a href="{{ route('students.index', ['status' => 'booked']) }}" wire:navigate
+                                class="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[20px] leading-none font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
+                                {{ $activeStudentsCount }}
+                            </a>
+                        </div>
+                        <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
+                            @forelse ($bookedLeads as $booked)
+                                <div
+                                    class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                                    <div class="min-w-0">
+                                        <p class="truncate font-medium text-zinc-900 dark:text-white">
+                                            {{ $booked->student_name ?: $booked->student_phone_no }}
+                                            <span
+                                                class="ml-1 font-mono text-xs text-zinc-400">{{ $booked->lead_number }}</span>
+                                        </p>
+                                        <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                            {{ $booked->course_interested ?: __('No course selected') }}
+                                            &bull; {{ $booked->student_phone_no }}
+                                        </p>
+                                    </div>
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <button type="button"
+                                            onclick="Livewire.dispatch('open-teacher-activity-history-modal', { leadId: {{ $booked->lead_id }} })"
+                                            title="{{ __('Recent Activities') }}"
+                                            aria-label="{{ __('Recent Activities') }}"
+                                            class="cursor-pointer inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
+                                            <flux:icon name="clock" class="size-4" />
+                                        </button>
+                                        <button type="button"
+                                            onclick="Livewire.dispatch('open-teacher-activity-modal', { leadId: {{ $booked->lead_id }} })"
+                                            class="cursor-pointer inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-200 dark:bg-orange-500/15 dark:text-orange-300">
+                                            {{ __('Update Activity') }}
+                                        </button>
+                                        <button type="button"
+                                            onclick="Livewire.dispatch('open-teacher-lead-modal', { leadId: {{ $booked->lead_id }} })"
+                                            class="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs transition hover:bg-emerald-700">
+                                            {{ __('Booking details') }}
+                                        </button>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                                    {{ __('No booked leads yet.') }}
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                @else
+                    <!-- Today's Reminders (Call Later) -->
+                    <div
+                        class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-zinc-800">
+                            <div>
+                                <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+                                    {{ __("Today's Reminders") }}
+                                    <span
+                                        class="text-sm font-normal text-zinc-500 dark:text-zinc-400">({{ \Illuminate\Support\Carbon::parse($reminderDate)->format('d/m/Y') }})</span>
+                                </h2>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                    {{ __('Scheduled Call Later follow-ups') }}</p>
+                            </div>
+                            <form method="GET" action="{{ route('dashboard') }}">
+                                <input type="date" name="reminder_date" value="{{ $reminderDate }}"
+                                    onchange="this.form.submit()" aria-label="{{ __('Select reminder date') }}"
+                                    class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition focus:border-indigo-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" />
+                            </form>
+                        </div>
+                        <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
+                            @forelse ($callLaterReminders as $reminder)
+                                <div
+                                    class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                                    <div class="min-w-0">
+                                        <p class="truncate font-medium text-zinc-900 dark:text-white">
+                                            {{ $reminder->student_name ?: $reminder->student_phone_no }}
+                                            <span
+                                                class="ml-1 font-mono text-xs text-zinc-400">{{ $reminder->lead_number }}</span>
+                                            @if ($reminder->call_later_date && $reminder->call_later_date->toDateString() < $reminderDate)
+                                                <span
+                                                    class="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                                    {{ $reminder->call_later_date->format('d/m/Y') }}
+                                                </span>
+                                            @endif
+                                        </p>
+                                        <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                            {{ $reminder->student_phone_no }}
+                                            {{ $reminder->call_later_comment ? '• ' . $reminder->call_later_comment : '' }}
+                                        </p>
+                                    </div>
+                                    <a href="{{ route('leads.index', ['edit' => $reminder->lead_id]) }}" wire:navigate
+                                        class="shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                        {{ __('Update') }}
+                                    </a>
+                                </div>
+                            @empty
+                                <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                                    {{ __('No Call Later reminders for :date.', ['date' => \Illuminate\Support\Carbon::parse($reminderDate)->format('d/m/Y')]) }}
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                @endif
+            </div>
         @endunless
 
         @if ($isTeacher)
