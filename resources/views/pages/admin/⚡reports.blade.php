@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AdminUser;
+use App\Models\Course;
 use App\Models\CourseAssigned;
 use App\Models\Lead;
 use App\Models\Student;
@@ -13,6 +14,12 @@ new #[Title('Reports')] class extends Component {
     public string $period = 'weekly';
     public string $weekDate = '';
     public string $monthValue = '';
+
+    public bool $showBreakdownModal = false;
+    public string $breakdownTitle = '';
+    public string $breakdownRole = '';
+    public int $breakdownTotal = 0;
+    public array $breakdownCourses = [];
 
     public function mount(): void
     {
@@ -220,13 +227,16 @@ new #[Title('Reports')] class extends Component {
         if ($assignments->isNotEmpty()) {
             foreach ($assignments as $assignment) {
                 $key = $assignment->teacher_name;
+                $courseName = $assignment->course_name ?: __('Unspecified');
                 if (! isset($grouped[$key])) {
                     $grouped[$key] = [
                         'teacher' => $assignment->teacher_name,
                         'count' => 0,
+                        'courses' => [],
                     ];
                 }
                 $grouped[$key]['count']++;
+                $grouped[$key]['courses'][$courseName] = ($grouped[$key]['courses'][$courseName] ?? 0) + 1;
             }
         } else {
             $bookedLeads = Lead::query()
@@ -244,14 +254,52 @@ new #[Title('Reports')] class extends Component {
                         $grouped[$key] = [
                             'teacher' => $lead->demo_teacher_name,
                             'count' => 0,
+                            'courses' => [],
                         ];
                     }
                     $grouped[$key]['count']++;
+                    $grouped[$key]['courses'][$courseName] = ($grouped[$key]['courses'][$courseName] ?? 0) + 1;
                 }
             }
         }
 
         return collect(array_values($grouped))->sortByDesc('count')->values();
+    }
+
+    public function openBreakdown(string $type, string $name): void
+    {
+        $row = $type === 'sales'
+            ? $this->topSalesPeople->firstWhere('sales_person', $name)
+            : $this->topCoursesByTrainer->firstWhere('teacher', $name);
+
+        if (! $row) {
+            return;
+        }
+
+        $coursesMap = $row['courses'] ?? [];
+        arsort($coursesMap);
+
+        $courseModels = Course::query()
+            ->whereIn('course_name', array_keys($coursesMap))
+            ->get()
+            ->keyBy('course_name');
+
+        $this->breakdownTitle = $name;
+        $this->breakdownRole = $type === 'sales' ? __('Sales Team') : __('Trainer');
+        $this->breakdownTotal = (int) ($row['count'] ?? 0);
+        $this->breakdownCourses = collect($coursesMap)->map(function ($count, $courseName) use ($courseModels) {
+            $course = $courseModels->get($courseName);
+
+            return [
+                'name' => $courseName,
+                'count' => $count,
+                'category' => $course?->category,
+                'language' => $course?->course_language,
+                'time_period' => $course?->time_period,
+            ];
+        })->values()->all();
+
+        $this->showBreakdownModal = true;
     }
 }; ?>
 
@@ -321,16 +369,16 @@ new #[Title('Reports')] class extends Component {
             <div class="absolute inset-x-0 top-0 h-1 bg-indigo-500"></div>
             <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Top Sales Person') }}</p>
             @php($topSales = $this->topSalesPeople->first())
-            <p class="mt-2 break-words text-lg leading-snug font-semibold text-zinc-950 dark:text-white">{{ $topSales['sales_person'] ?? '—' }}</p>
-            <p class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales ? __(':count booked', ['count' => $topSales['count']]) : __('No bookings') }}</p>
+            <p class="mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">{{ $topSales['count'] ?? 0 }}</p>
+            <p class="mt-1 break-words text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales['sales_person'] ?? __('No bookings') }}</p>
         </div>
 
         <div class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
             <div class="absolute inset-x-0 top-0 h-1 bg-violet-500"></div>
             <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Top Trainer Course') }}</p>
             @php($topTrainer = $this->topCoursesByTrainer->first())
-            <p class="mt-2 break-words text-lg leading-snug font-semibold text-zinc-950 dark:text-white">{{ $topTrainer ? $topTrainer['teacher'] : '—' }}</p>
-            <p class="mt-1 text-xs text-violet-600 dark:text-violet-400">{{ $topTrainer ? __(':count booked', ['count' => $topTrainer['count']]) : __('No bookings') }}</p>
+            <p class="mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">{{ $topTrainer['count'] ?? 0 }}</p>
+            <p class="mt-1 break-words text-xs text-violet-600 dark:text-violet-400">{{ $topTrainer ? $topTrainer['teacher'] : __('No bookings') }}</p>
         </div>
     </div>
 
@@ -345,9 +393,9 @@ new #[Title('Reports')] class extends Component {
                 @forelse ($this->topSalesPeople as $row)
                     <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm">
                         <span class="break-words font-medium text-zinc-900 dark:text-white">{{ $row['sales_person'] }}</span>
-                        <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                        <button type="button" wire:click="openBreakdown('sales', {{ \Illuminate\Support\Js::from($row['sales_person']) }})" class="cursor-pointer inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/30">
                             {{ $row['count'] }}
-                        </span>
+                        </button>
                     </div>
                 @empty
                     <div class="px-6 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">{{ __('No course bookings in this period.') }}</div>
@@ -364,9 +412,9 @@ new #[Title('Reports')] class extends Component {
                 @forelse ($this->topCoursesByTrainer as $row)
                     <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm">
                         <span class="break-words font-medium text-zinc-900 dark:text-white">{{ $row['teacher'] }}</span>
-                        <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                        <button type="button" wire:click="openBreakdown('trainer', {{ \Illuminate\Support\Js::from($row['teacher']) }})" class="cursor-pointer inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 dark:bg-violet-500/15 dark:text-violet-300 dark:hover:bg-violet-500/30">
                             {{ $row['count'] }}
-                        </span>
+                        </button>
                     </div>
                 @empty
                     <div class="px-6 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">{{ __('No trainer bookings in this period.') }}</div>
@@ -428,4 +476,45 @@ new #[Title('Reports')] class extends Component {
             </div>
         </div>
     </div>
+
+    <!-- Course Breakdown Popup -->
+    <flux:modal wire:model="showBreakdownModal" class="w-full max-w-lg">
+        <div class="space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-zinc-200 pb-3 pr-8 dark:border-zinc-800">
+                <div>
+                    <flux:heading size="lg">{{ $breakdownTitle }}</flux:heading>
+                    <flux:text class="mt-0.5">
+                        {{ $breakdownRole }} · {{ $this->dateRange['label'] }}
+                    </flux:text>
+                </div>
+                <span class="inline-flex shrink-0 items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                    {{ __(':count booked', ['count' => $breakdownTotal]) }}
+                </span>
+            </div>
+
+            <div class="max-h-80 space-y-2 overflow-y-auto">
+                @forelse ($breakdownCourses as $courseItem)
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 px-4 py-3 text-sm dark:border-zinc-800 dark:bg-zinc-900/60">
+                        <div class="min-w-0">
+                            <p class="font-medium text-zinc-900 dark:text-white">{{ $courseItem['name'] }}</p>
+                            @if ($courseItem['category'] || $courseItem['language'] || $courseItem['time_period'])
+                                <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                    {{ collect([$courseItem['category'], $courseItem['language'], $courseItem['time_period']])->filter()->implode(' · ') }}
+                                </p>
+                            @endif
+                        </div>
+                        <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                            {{ $courseItem['count'] }}
+                        </span>
+                    </div>
+                @empty
+                    <p class="py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">{{ __('No course details found.') }}</p>
+                @endforelse
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <flux:button variant="primary" type="button" wire:click="$set('showBreakdownModal', false)">{{ __('Close') }}</flux:button>
+            </div>
+        </div>
+    </flux:modal>
 </div>
