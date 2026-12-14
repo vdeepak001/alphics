@@ -219,11 +219,10 @@ new #[Title('Reports')] class extends Component {
 
         if ($assignments->isNotEmpty()) {
             foreach ($assignments as $assignment) {
-                $key = $assignment->teacher_name.'|||'.$assignment->course_name;
+                $key = $assignment->teacher_name;
                 if (! isset($grouped[$key])) {
                     $grouped[$key] = [
                         'teacher' => $assignment->teacher_name,
-                        'course' => $assignment->course_name,
                         'count' => 0,
                     ];
                 }
@@ -240,11 +239,10 @@ new #[Title('Reports')] class extends Component {
             foreach ($bookedLeads as $lead) {
                 $names = array_filter(array_map('trim', explode(',', (string) $lead->course_interested)));
                 foreach ($names as $courseName) {
-                    $key = $lead->demo_teacher_name.'|||'.$courseName;
+                    $key = $lead->demo_teacher_name;
                     if (! isset($grouped[$key])) {
                         $grouped[$key] = [
                             'teacher' => $lead->demo_teacher_name,
-                            'course' => $courseName,
                             'count' => 0,
                         ];
                     }
@@ -323,16 +321,16 @@ new #[Title('Reports')] class extends Component {
             <div class="absolute inset-x-0 top-0 h-1 bg-indigo-500"></div>
             <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Top Sales Person') }}</p>
             @php($topSales = $this->topSalesPeople->first())
-            <p class="mt-2 truncate text-lg font-semibold text-zinc-950 dark:text-white">{{ $topSales['sales_person'] ?? '—' }}</p>
-            <p class="mt-1 truncate text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales ? __(':count booked', ['count' => $topSales['count']]).' · '.$topSales['course'] : __('No bookings') }}</p>
+            <p class="mt-2 break-words text-lg leading-snug font-semibold text-zinc-950 dark:text-white">{{ $topSales['sales_person'] ?? '—' }}</p>
+            <p class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales ? __(':count booked', ['count' => $topSales['count']]) : __('No bookings') }}</p>
         </div>
 
         <div class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
             <div class="absolute inset-x-0 top-0 h-1 bg-violet-500"></div>
             <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Top Trainer Course') }}</p>
             @php($topTrainer = $this->topCoursesByTrainer->first())
-            <p class="mt-2 truncate text-lg font-semibold text-zinc-950 dark:text-white">{{ $topTrainer ? $topTrainer['teacher'] : '—' }}</p>
-            <p class="mt-1 truncate text-xs text-violet-600 dark:text-violet-400">{{ $topTrainer ? $topTrainer['course'].' ('.$topTrainer['count'].')' : __('No bookings') }}</p>
+            <p class="mt-2 break-words text-lg leading-snug font-semibold text-zinc-950 dark:text-white">{{ $topTrainer ? $topTrainer['teacher'] : '—' }}</p>
+            <p class="mt-1 text-xs text-violet-600 dark:text-violet-400">{{ $topTrainer ? __(':count booked', ['count' => $topTrainer['count']]) : __('No bookings') }}</p>
         </div>
     </div>
 
@@ -346,10 +344,7 @@ new #[Title('Reports')] class extends Component {
             <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                 @forelse ($this->topSalesPeople as $row)
                     <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm">
-                        <div class="min-w-0">
-                            <p class="truncate font-medium text-zinc-900 dark:text-white">{{ $row['sales_person'] }}</p>
-                            <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $row['course'] }}</p>
-                        </div>
+                        <span class="break-words font-medium text-zinc-900 dark:text-white">{{ $row['sales_person'] }}</span>
                         <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                             {{ $row['count'] }}
                         </span>
@@ -368,10 +363,7 @@ new #[Title('Reports')] class extends Component {
             <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                 @forelse ($this->topCoursesByTrainer as $row)
                     <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm">
-                        <div class="min-w-0">
-                            <p class="truncate font-medium text-zinc-900 dark:text-white">{{ $row['teacher'] }}</p>
-                            <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $row['course'] }}</p>
-                        </div>
+                        <span class="break-words font-medium text-zinc-900 dark:text-white">{{ $row['teacher'] }}</span>
                         <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                             {{ $row['count'] }}
                         </span>
