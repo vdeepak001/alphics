@@ -102,6 +102,16 @@ new #[Title('Reports')] class extends Component {
     {
         $range = $this->dateRange;
 
+        $activeSalesUsers = AdminUser::query()
+            ->where('role', 'sales')
+            ->where('active_status', true)
+            ->orderBy('name')
+            ->pluck('name');
+
+        $fallbackSalesName = $activeSalesUsers->count() === 1
+            ? $activeSalesUsers->first()
+            : __('Sales Team');
+
         $grouped = [];
 
         $assignments = CourseAssigned::query()
@@ -112,10 +122,7 @@ new #[Title('Reports')] class extends Component {
 
         if ($assignments->isNotEmpty()) {
             foreach ($assignments as $assignment) {
-                $salesName = $assignment->lead?->booked_by_name;
-                if (! $salesName) {
-                    continue;
-                }
+                $salesName = $assignment->lead?->booked_by_name ?: $fallbackSalesName;
                 $courseName = $assignment->course_name ?: __('Unspecified');
                 $key = $salesName.'|||'.$courseName;
 
@@ -135,10 +142,7 @@ new #[Title('Reports')] class extends Component {
                 ->get();
 
             foreach ($bookedLeads as $lead) {
-                $salesName = $lead->booked_by_name;
-                if (! $salesName) {
-                    continue;
-                }
+                $salesName = $lead->booked_by_name ?: $fallbackSalesName;
                 $names = array_filter(array_map('trim', explode(',', (string) $lead->course_interested)));
                 foreach ($names as $courseName) {
                     $key = $salesName.'|||'.$courseName;
@@ -151,24 +155,6 @@ new #[Title('Reports')] class extends Component {
                     }
                     $grouped[$key]['count']++;
                 }
-            }
-        }
-
-        $activeSalesUsers = AdminUser::query()
-            ->where('role', 'sales')
-            ->where('active_status', true)
-            ->orderBy('name')
-            ->pluck('name');
-
-        $peopleWithBookings = collect($grouped)->pluck('sales_person')->unique();
-
-        foreach ($activeSalesUsers as $salesUserName) {
-            if (! $peopleWithBookings->contains($salesUserName)) {
-                $grouped[$salesUserName.'|||none'] = [
-                    'sales_person' => $salesUserName,
-                    'course' => __('No bookings in this period'),
-                    'count' => 0,
-                ];
             }
         }
 
