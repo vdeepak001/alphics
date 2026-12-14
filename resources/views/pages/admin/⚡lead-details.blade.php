@@ -32,6 +32,7 @@ new #[Title('Lead Details')] class extends Component {
     public string $class_from_time = '';
     public string $class_to_time = '';
     public string $demo_teacher_name = '';
+    public string $booked_by_name = '';
     public string $demo_taken_at_display = '';
 
     public function mount(int $lead): void
@@ -63,6 +64,7 @@ new #[Title('Lead Details')] class extends Component {
         $this->class_from_time = $record->class_from_time ? substr((string) $record->class_from_time, 0, 5) : '';
         $this->class_to_time = $record->class_to_time ? substr((string) $record->class_to_time, 0, 5) : '';
         $this->demo_teacher_name = (string) ($record->demo_teacher_name ?? '');
+        $this->booked_by_name = (string) ($record->booked_by_name ?? '');
         $this->demo_taken_at_display = $record->demo_taken_at?->format('d/m/Y, h:i A') ?? '';
     }
 
@@ -88,6 +90,12 @@ new #[Title('Lead Details')] class extends Component {
         return AdminUser::query()->where('role', 'teacher')->where('active_status', true)->orderBy('name')->get();
     }
 
+    #[Computed]
+    public function availableSalesUsers()
+    {
+        return AdminUser::query()->where('role', 'sales')->where('active_status', true)->orderBy('name')->get();
+    }
+
     public function save(): void
     {
         $validated = $this->validate([
@@ -111,6 +119,7 @@ new #[Title('Lead Details')] class extends Component {
             'class_from_time' => ['nullable', 'string', 'max:20'],
             'class_to_time' => ['nullable', 'string', 'max:20'],
             'demo_teacher_name' => ['nullable', 'string', 'max:255'],
+            'booked_by_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $validated['lead_date'] = $validated['lead_date'] ?: now()->toDateString();
@@ -129,10 +138,11 @@ new #[Title('Lead Details')] class extends Component {
         $validated['class_from_time'] = $validated['class_from_time'] ?: null;
         $validated['class_to_time'] = $validated['class_to_time'] ?: null;
         $validated['demo_teacher_name'] = $validated['demo_teacher_name'] ?: null;
+        $validated['booked_by_name'] = $validated['booked_by_name'] ?: null;
 
         $lead = Lead::findOrFail($this->leadId);
-        if ($validated['status'] === 'booked' && ! $lead->booked_by_name) {
-            $validated['booked_by_name'] = auth()->user()?->name;
+        if ($validated['status'] === 'booked' && ! $validated['booked_by_name']) {
+            $validated['booked_by_name'] = $lead->booked_by_name ?: auth()->user()?->name;
         }
         $lead->update($validated);
         $lead->syncBookedStudentAndCourses();
@@ -244,6 +254,13 @@ new #[Title('Lead Details')] class extends Component {
                         @endforeach
                     </flux:select>
                 </div>
+
+                <flux:select wire:model="booked_by_name" :label="__('Booked By (Sales)')">
+                    <option value="">{{ __('Select sales user') }}</option>
+                    @foreach ($this->availableSalesUsers as $salesUser)
+                        <option value="{{ $salesUser->name }}">{{ $salesUser->name }}</option>
+                    @endforeach
+                </flux:select>
             @endif
         </div>
 

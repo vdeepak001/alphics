@@ -108,11 +108,21 @@ new #[Title('Reports')] class extends Component {
             ->orderBy('name')
             ->pluck('name');
 
-        $fallbackSalesName = $activeSalesUsers->count() === 1
-            ? $activeSalesUsers->first()
-            : __('Sales Team');
+        $fallbackSalesName = $activeSalesUsers->first() ?: __('Sales Team');
 
-        $grouped = [];
+        $bySalesPerson = [];
+
+        $recordBooking = function (string $salesName, string $courseName) use (&$bySalesPerson): void {
+            if (! isset($bySalesPerson[$salesName])) {
+                $bySalesPerson[$salesName] = [
+                    'sales_person' => $salesName,
+                    'count' => 0,
+                    'courses' => [],
+                ];
+            }
+            $bySalesPerson[$salesName]['count']++;
+            $bySalesPerson[$salesName]['courses'][$courseName] = ($bySalesPerson[$salesName]['courses'][$courseName] ?? 0) + 1;
+        };
 
         $assignments = CourseAssigned::query()
             ->with('lead')
@@ -122,18 +132,10 @@ new #[Title('Reports')] class extends Component {
 
         if ($assignments->isNotEmpty()) {
             foreach ($assignments as $assignment) {
-                $salesName = $assignment->lead?->booked_by_name ?: $fallbackSalesName;
-                $courseName = $assignment->course_name ?: __('Unspecified');
-                $key = $salesName.'|||'.$courseName;
-
-                if (! isset($grouped[$key])) {
-                    $grouped[$key] = [
-                        'sales_person' => $salesName,
-                        'course' => $courseName,
-                        'count' => 0,
-                    ];
-                }
-                $grouped[$key]['count']++;
+                $recordBooking(
+                    $assignment->lead?->booked_by_name ?: $fallbackSalesName,
+                    $assignment->course_name ?: __('Unspecified')
+                );
             }
         } else {
             $bookedLeads = Lead::query()
@@ -145,20 +147,22 @@ new #[Title('Reports')] class extends Component {
                 $salesName = $lead->booked_by_name ?: $fallbackSalesName;
                 $names = array_filter(array_map('trim', explode(',', (string) $lead->course_interested)));
                 foreach ($names as $courseName) {
-                    $key = $salesName.'|||'.$courseName;
-                    if (! isset($grouped[$key])) {
-                        $grouped[$key] = [
-                            'sales_person' => $salesName,
-                            'course' => $courseName,
-                            'count' => 0,
-                        ];
-                    }
-                    $grouped[$key]['count']++;
+                    $recordBooking($salesName, $courseName);
                 }
             }
         }
 
-        return collect(array_values($grouped))->sortByDesc('count')->values();
+        return collect(array_values($bySalesPerson))
+            ->map(function (array $item): array {
+                arsort($item['courses']);
+                $item['course'] = collect($item['courses'])
+                    ->map(fn ($c, $name) => $name.' ('.$c.')')
+                    ->implode(', ');
+
+                return $item;
+            })
+            ->sortByDesc('count')
+            ->values();
     }
 
     #[Computed]
@@ -320,7 +324,7 @@ new #[Title('Reports')] class extends Component {
             <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Top Sales Person') }}</p>
             @php($topSales = $this->topSalesPeople->first())
             <p class="mt-2 truncate text-lg font-semibold text-zinc-950 dark:text-white">{{ $topSales['sales_person'] ?? '—' }}</p>
-            <p class="mt-1 truncate text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales ? $topSales['course'].' ('.$topSales['count'].')' : __('No bookings') }}</p>
+            <p class="mt-1 truncate text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales ? __(':count booked', ['count' => $topSales['count']]).' · '.$topSales['course'] : __('No bookings') }}</p>
         </div>
 
         <div class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
