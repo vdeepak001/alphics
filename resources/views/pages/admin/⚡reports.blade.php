@@ -480,16 +480,11 @@ new #[Title('Reports')] class extends Component {
     <!-- Course Breakdown Popup -->
     <flux:modal wire:model="showBreakdownModal" class="w-full max-w-lg">
         <div class="space-y-4">
-            <div class="flex items-start justify-between gap-3 border-b border-zinc-200 pb-3 pr-8 dark:border-zinc-800">
-                <div>
-                    <flux:heading size="lg">{{ $breakdownTitle }}</flux:heading>
-                    <flux:text class="mt-0.5">
-                        {{ $breakdownRole }} · {{ $this->dateRange['label'] }}
-                    </flux:text>
-                </div>
-                <span class="inline-flex shrink-0 items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                    {{ __(':count booked', ['count' => $breakdownTotal]) }}
-                </span>
+            <div class="border-b border-zinc-200 pb-3 pr-8 dark:border-zinc-800">
+                <flux:heading size="lg">{{ $breakdownTitle }}</flux:heading>
+                <flux:text class="mt-0.5">
+                    {{ $breakdownRole }} · {{ $this->dateRange['label'] }}
+                </flux:text>
             </div>
 
             <div class="max-h-80 space-y-2 overflow-y-auto">
