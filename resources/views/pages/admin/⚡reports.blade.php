@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AdminUser;
 use App\Models\CourseAssigned;
 use App\Models\Lead;
 use App\Models\Student;
@@ -111,7 +112,10 @@ new #[Title('Reports')] class extends Component {
 
         if ($assignments->isNotEmpty()) {
             foreach ($assignments as $assignment) {
-                $salesName = $assignment->lead?->booked_by_name ?: __('Sales Team');
+                $salesName = $assignment->lead?->booked_by_name;
+                if (! $salesName) {
+                    continue;
+                }
                 $courseName = $assignment->course_name ?: __('Unspecified');
                 $key = $salesName.'|||'.$courseName;
 
@@ -131,7 +135,10 @@ new #[Title('Reports')] class extends Component {
                 ->get();
 
             foreach ($bookedLeads as $lead) {
-                $salesName = $lead->booked_by_name ?: __('Sales Team');
+                $salesName = $lead->booked_by_name;
+                if (! $salesName) {
+                    continue;
+                }
                 $names = array_filter(array_map('trim', explode(',', (string) $lead->course_interested)));
                 foreach ($names as $courseName) {
                     $key = $salesName.'|||'.$courseName;
@@ -144,6 +151,24 @@ new #[Title('Reports')] class extends Component {
                     }
                     $grouped[$key]['count']++;
                 }
+            }
+        }
+
+        $activeSalesUsers = AdminUser::query()
+            ->where('role', 'sales')
+            ->where('active_status', true)
+            ->orderBy('name')
+            ->pluck('name');
+
+        $peopleWithBookings = collect($grouped)->pluck('sales_person')->unique();
+
+        foreach ($activeSalesUsers as $salesUserName) {
+            if (! $peopleWithBookings->contains($salesUserName)) {
+                $grouped[$salesUserName.'|||none'] = [
+                    'sales_person' => $salesUserName,
+                    'course' => __('No bookings in this period'),
+                    'count' => 0,
+                ];
             }
         }
 
