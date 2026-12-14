@@ -131,6 +131,9 @@ new #[Title('Lead Details')] class extends Component {
         $validated['demo_teacher_name'] = $validated['demo_teacher_name'] ?: null;
 
         $lead = Lead::findOrFail($this->leadId);
+        if ($validated['status'] === 'booked' && ! $lead->booked_by_name) {
+            $validated['booked_by_name'] = auth()->user()?->name;
+        }
         $lead->update($validated);
         $lead->syncBookedStudentAndCourses();
 

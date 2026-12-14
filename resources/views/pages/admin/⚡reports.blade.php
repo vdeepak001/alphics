@@ -97,6 +97,60 @@ new #[Title('Reports')] class extends Component {
     }
 
     #[Computed]
+    public function topSalesPeople()
+    {
+        $range = $this->dateRange;
+
+        $grouped = [];
+
+        $assignments = CourseAssigned::query()
+            ->with('lead')
+            ->whereNotNull('lead_id')
+            ->whereBetween('start_date', [$range['start']->toDateString(), $range['end']->toDateString()])
+            ->get();
+
+        if ($assignments->isNotEmpty()) {
+            foreach ($assignments as $assignment) {
+                $salesName = $assignment->lead?->booked_by_name ?: __('Sales Team');
+                $courseName = $assignment->course_name ?: __('Unspecified');
+                $key = $salesName.'|||'.$courseName;
+
+                if (! isset($grouped[$key])) {
+                    $grouped[$key] = [
+                        'sales_person' => $salesName,
+                        'course' => $courseName,
+                        'count' => 0,
+                    ];
+                }
+                $grouped[$key]['count']++;
+            }
+        } else {
+            $bookedLeads = Lead::query()
+                ->where('status', 'booked')
+                ->whereBetween('lead_date', [$range['start']->toDateString(), $range['end']->toDateString()])
+                ->get();
+
+            foreach ($bookedLeads as $lead) {
+                $salesName = $lead->booked_by_name ?: __('Sales Team');
+                $names = array_filter(array_map('trim', explode(',', (string) $lead->course_interested)));
+                foreach ($names as $courseName) {
+                    $key = $salesName.'|||'.$courseName;
+                    if (! isset($grouped[$key])) {
+                        $grouped[$key] = [
+                            'sales_person' => $salesName,
+                            'course' => $courseName,
+                            'count' => 0,
+                        ];
+                    }
+                    $grouped[$key]['count']++;
+                }
+            }
+        }
+
+        return collect(array_values($grouped))->sortByDesc('count')->values();
+    }
+
+    #[Computed]
     public function topCoursesBookedBySales()
     {
         $range = $this->dateRange;
@@ -252,10 +306,10 @@ new #[Title('Reports')] class extends Component {
 
         <div class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
             <div class="absolute inset-x-0 top-0 h-1 bg-indigo-500"></div>
-            <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Top Sales Course') }}</p>
-            @php($topSales = $this->topCoursesBookedBySales->first())
-            <p class="mt-2 truncate text-lg font-semibold text-zinc-950 dark:text-white">{{ $topSales['course'] ?? '—' }}</p>
-            <p class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales ? __(':count booked', ['count' => $topSales['count']]) : __('No bookings') }}</p>
+            <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{{ __('Top Sales Person') }}</p>
+            @php($topSales = $this->topSalesPeople->first())
+            <p class="mt-2 truncate text-lg font-semibold text-zinc-950 dark:text-white">{{ $topSales['sales_person'] ?? '—' }}</p>
+            <p class="mt-1 truncate text-xs text-indigo-600 dark:text-indigo-400">{{ $topSales ? $topSales['course'].' ('.$topSales['count'].')' : __('No bookings') }}</p>
         </div>
 
         <div class="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/95">
@@ -271,14 +325,17 @@ new #[Title('Reports')] class extends Component {
     <div class="grid gap-6 lg:grid-cols-2">
         <div class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900/95">
             <div class="border-b border-indigo-100 bg-indigo-50/70 px-6 py-4 dark:border-indigo-500/20 dark:bg-indigo-500/10">
-                <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Highest Courses Booked by Sales Team') }}</h2>
+                <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Top Sales People (Highest Courses Booked)') }}</h2>
                 <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ $this->dateRange['label'] }}</p>
             </div>
             <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
-                @forelse ($this->topCoursesBookedBySales as $row)
+                @forelse ($this->topSalesPeople as $row)
                     <div class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm">
-                        <span class="font-medium text-zinc-900 dark:text-white">{{ $row['course'] }}</span>
-                        <span class="inline-flex min-w-8 items-center justify-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                        <div class="min-w-0">
+                            <p class="truncate font-medium text-zinc-900 dark:text-white">{{ $row['sales_person'] }}</p>
+                            <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $row['course'] }}</p>
+                        </div>
+                        <span class="inline-flex min-w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                             {{ $row['count'] }}
                         </span>
                     </div>

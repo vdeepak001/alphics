@@ -205,6 +205,9 @@ new #[Title('Leads')] class extends Component {
 
         if ($this->editingId) {
             $lead = Lead::findOrFail($this->editingId);
+            if ($validated['status'] === 'booked' && ! $lead->booked_by_name) {
+                $validated['booked_by_name'] = auth()->user()?->name;
+            }
             $lead->update($validated);
             $lead->syncBookedStudentAndCourses();
             Flux::toast(variant: 'success', text: __('Lead updated.'));

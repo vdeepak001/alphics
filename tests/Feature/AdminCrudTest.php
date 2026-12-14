@@ -614,6 +614,7 @@ class AdminCrudTest extends TestCase
             'status' => 'booked',
             'course_interested' => 'Spoken English',
             'demo_teacher_name' => 'Trainer One',
+            'booked_by_name' => 'Sales Rep One',
         ]);
 
         CourseAssigned::create([
@@ -631,7 +632,8 @@ class AdminCrudTest extends TestCase
             ->assertSee('New Student')
             ->assertSee('Old Student')
             ->assertSee('Spoken English')
-            ->assertSee('Trainer One');
+            ->assertSee('Trainer One')
+            ->assertSee('Sales Rep One');
 
         Livewire::actingAs($admin)
             ->test('pages::admin.reports')

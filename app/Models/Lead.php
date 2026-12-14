@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'class_from_time',
     'class_to_time',
     'demo_teacher_name',
+    'booked_by_name',
     'demo_taken_at',
     'demo_completed_at',
 ])]
