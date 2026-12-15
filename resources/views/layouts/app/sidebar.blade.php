@@ -7,16 +7,18 @@
         <!-- Left Sidebar -->
         <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
-                <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
+                <x-app-logo :sidebar="true" href="{{ auth()->user()?->isAccounts() ? route('reports.index') : route('dashboard') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Overview')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                        {{ __('Dashboard') }}
-                    </flux:sidebar.item>
-                </flux:sidebar.group>
+                @if (! auth()->user()?->isAccounts())
+                    <flux:sidebar.group :heading="__('Overview')" class="grid">
+                        <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                            {{ __('Dashboard') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endif
 
                 <flux:sidebar.group :heading="__('Operations')" class="grid">
                     @if (auth()->user()?->isSuperAdmin())
@@ -31,15 +33,17 @@
                         </flux:sidebar.item>
                     @endif
 
-                    <flux:sidebar.item icon="academic-cap" :href="route('students.index')" :current="request()->routeIs('students.*')" wire:navigate>
-                        {{ __('Students') }}
-                    </flux:sidebar.item>
+                    @if (! auth()->user()?->isAccounts())
+                        <flux:sidebar.item icon="academic-cap" :href="route('students.index')" :current="request()->routeIs('students.*')" wire:navigate>
+                            {{ __('Students') }}
+                        </flux:sidebar.item>
 
-                    <flux:sidebar.item icon="book-open" :href="route('courses.index')" :current="request()->routeIs('courses.*')" wire:navigate>
-                        {{ __('Courses') }}
-                    </flux:sidebar.item>
+                        <flux:sidebar.item icon="book-open" :href="route('courses.index')" :current="request()->routeIs('courses.*')" wire:navigate>
+                            {{ __('Courses') }}
+                        </flux:sidebar.item>
+                    @endif
 
-                    @if (auth()->user()?->isSuperAdmin())
+                    @if (auth()->user()?->canAccessReports())
                         <flux:sidebar.item icon="chart-bar" :href="route('reports.index')" :current="request()->routeIs('reports.*')" wire:navigate>
                             {{ __('Reports') }}
                         </flux:sidebar.item>

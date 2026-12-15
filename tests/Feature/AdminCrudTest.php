@@ -640,5 +640,29 @@ class AdminCrudTest extends TestCase
             ->set('period', 'monthly')
             ->assertSee('Spoken English')
             ->assertSee('Trainer One');
+
+        $accounts = User::factory()->create(['role' => 'accounts']);
+
+        $this->actingAs($accounts)
+            ->get(route('home'))
+            ->assertRedirect(route('reports.index'));
+
+        $this->actingAs($accounts)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('reports.index'));
+
+        $this->actingAs($accounts)
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Weekly & Monthly Reports')
+            ->assertDontSee(route('dashboard'))
+            ->assertDontSee(route('leads.index'))
+            ->assertDontSee(route('students.index'))
+            ->assertDontSee(route('courses.index'));
+
+        $this->actingAs($accounts)->get(route('admin-users.index'))->assertForbidden();
+        $this->actingAs($accounts)->get(route('leads.index'))->assertForbidden();
+        $this->actingAs($accounts)->get(route('students.index'))->assertForbidden();
+        $this->actingAs($accounts)->get(route('courses.index'))->assertForbidden();
     }
 }

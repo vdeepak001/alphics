@@ -23,7 +23,7 @@ new #[Title('Reports')] class extends Component {
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+        abort_unless(auth()->user()?->canAccessReports(), 403);
 
         $this->weekDate = now()->toDateString();
         $this->monthValue = now()->format('Y-m');

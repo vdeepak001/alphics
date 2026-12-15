@@ -111,7 +111,7 @@ new #[Title('Admin Users')] class extends Component {
             ],
             'phone_no' => ['nullable', 'string', 'max:50'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
-            'role' => ['required', Rule::in(['super_admin', 'admin', 'teacher', 'sales'])],
+            'role' => ['required', Rule::in(['super_admin', 'admin', 'teacher', 'sales', 'accounts'])],
             'type' => ['nullable', Rule::in(['full_time', 'part_time', 'contract'])],
             'teaching_courses' => ['array'],
             'active_status' => ['boolean'],
@@ -235,6 +235,7 @@ new #[Title('Admin Users')] class extends Component {
                 <option value="admin">{{ __('Admin') }}</option>
                 <option value="teacher">{{ __('Teacher') }}</option>
                 <option value="sales">{{ __('Sales') }}</option>
+                <option value="accounts">{{ __('Accounts') }}</option>
             </flux:select>
         </div>
     </div>
@@ -277,6 +278,7 @@ new #[Title('Admin Users')] class extends Component {
                                     'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $item->role === 'admin',
                                     'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $item->role === 'teacher',
                                     'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $item->role === 'sales',
+                                    'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300' => $item->role === 'accounts',
                                 ])>
                                     {{ str($item->role)->replace('_', ' ')->title() }}
                                 </span>
@@ -361,6 +363,7 @@ new #[Title('Admin Users')] class extends Component {
                     <option value="admin">{{ __('Admin') }}</option>
                     <option value="teacher">{{ __('Teacher') }}</option>
                     <option value="sales">{{ __('Sales') }}</option>
+                    <option value="accounts">{{ __('Accounts') }}</option>
                 </flux:select>
 
                 <flux:select wire:model="type" :label="__('Type')">

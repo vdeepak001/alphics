@@ -63,9 +63,19 @@ class User extends Authenticatable implements PasskeyUser
         return $this->role === 'sales';
     }
 
+    public function isAccounts(): bool
+    {
+        return $this->role === 'accounts';
+    }
+
     public function canManageLeads(): bool
     {
-        return ! $this->isTeacher();
+        return ! $this->isTeacher() && ! $this->isAccounts();
+    }
+
+    public function canAccessReports(): bool
+    {
+        return $this->isSuperAdmin() || $this->isAccounts();
     }
 
     public function canEditTeacherPanel(): bool

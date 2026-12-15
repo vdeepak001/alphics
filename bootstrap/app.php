@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureCanManageLeads;
+use App\Http\Middleware\EnsureNotAccounts;
+use App\Http\Middleware\EnsureReportsAccess;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'super_admin' => EnsureSuperAdmin::class,
             'leads_access' => EnsureCanManageLeads::class,
+            'reports_access' => EnsureReportsAccess::class,
+            'not_accounts' => EnsureNotAccounts::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
