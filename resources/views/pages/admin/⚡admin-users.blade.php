@@ -58,8 +58,8 @@ new #[Title('Admin Users')] class extends Component {
                 });
             })
             ->when($this->roleFilter !== '', fn ($q) => $q->where('role', $this->roleFilter))
-            ->orderByDesc('admin_user_id')
-            ->paginate(10);
+            ->orderBy('admin_user_id')
+            ->paginate(20);
     }
 
     #[Computed]
@@ -258,7 +258,7 @@ new #[Title('Admin Users')] class extends Component {
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                     @forelse ($this->adminUsers as $item)
                         <tr wire:key="admin-user-{{ $item->admin_user_id }}" class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                            <td class="px-4 py-3 font-mono text-xs text-zinc-500">#{{ $item->admin_user_id }}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-zinc-500">{{ $item->admin_user_id }}</td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-3">
                                     <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">

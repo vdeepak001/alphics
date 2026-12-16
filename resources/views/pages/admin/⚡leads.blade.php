@@ -87,7 +87,7 @@ new #[Title('Leads')] class extends Component {
             })
             ->when($this->statusFilter !== '', fn($q) => $q->where('status', $this->statusFilter))
             ->orderByDesc('lead_id')
-            ->paginate(10);
+            ->paginate(20);
     }
 
     #[Computed]

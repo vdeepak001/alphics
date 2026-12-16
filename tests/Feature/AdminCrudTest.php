@@ -665,4 +665,38 @@ class AdminCrudTest extends TestCase
         $this->actingAs($accounts)->get(route('students.index'))->assertForbidden();
         $this->actingAs($accounts)->get(route('courses.index'))->assertForbidden();
     }
+
+    public function test_admin_user_ids_start_at_one_without_a_hash_and_tables_page_twenty(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $first = AdminUser::create([
+            'name' => 'First Admin',
+            'email' => 'first-admin@alphics.test',
+            'password' => 'password123',
+            'role' => 'sales',
+            'active_status' => true,
+        ]);
+        $latest = AdminUser::create([
+            'name' => 'Latest Admin',
+            'email' => 'latest-admin@alphics.test',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'active_status' => true,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        $component = Livewire::test('pages::admin.admin-users')
+            ->assertSee($first->admin_user_id)
+            ->assertDontSee('#'.$first->admin_user_id)
+            ->assertDontSee('#'.$latest->admin_user_id);
+
+        $adminUsers = $component->instance()->adminUsers;
+        $this->assertSame(20, $adminUsers->perPage());
+        $this->assertSame($first->admin_user_id, $adminUsers->first()->admin_user_id);
+
+        $this->assertSame(20, Livewire::test('pages::admin.leads')->instance()->leads->perPage());
+        $this->assertSame(20, Livewire::test('pages::admin.students')->instance()->students->perPage());
+        $this->assertSame(20, Livewire::test('pages::admin.courses')->instance()->courses->perPage());
+    }
 }

@@ -83,7 +83,7 @@ new #[Title('Teacher Panel')] class extends Component {
                 });
             })
             ->orderByDesc('course_assigned_id')
-            ->paginate(10);
+            ->paginate(20);
     }
 
     public function openCompleteModal(int $assignmentId): void

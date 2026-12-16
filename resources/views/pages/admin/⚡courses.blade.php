@@ -71,7 +71,7 @@ new #[Title('Courses')] class extends Component {
             ->when($this->categoryFilter !== '', fn ($q) => $q->where('category', $this->categoryFilter))
             ->when(! $this->isTeacher && $this->statusFilter !== '', fn ($q) => $q->where('active_status', $this->statusFilter === '1'))
             ->orderByDesc('course_id')
-            ->paginate(10);
+            ->paginate(20);
     }
 
     public function openCreate(): void

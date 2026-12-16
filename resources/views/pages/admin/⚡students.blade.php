@@ -104,7 +104,7 @@ new #[Title('Students')] class extends Component {
             ->when($this->statusFilter === 'completed', fn($q) => $q->whereNotNull('end_date'))
             ->when($this->teacherFilter !== '', fn($q) => $q->where('teacher_assigned', $this->teacherFilter))
             ->orderByDesc('student_id')
-            ->paginate(10);
+            ->paginate(20);
     }
 
     #[Computed]
