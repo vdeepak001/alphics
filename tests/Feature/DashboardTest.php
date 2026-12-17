@@ -43,7 +43,9 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Blocked & Demo Leads')
-            ->assertSee('Update');
+            ->assertSee('Update')
+            ->assertDontSee('tel:+919841310733', false)
+            ->assertDontSee('https://wa.me/919841310733', false);
 
         Livewire::test('teacher-lead-updater')
             ->call('open', $lead->lead_id)
