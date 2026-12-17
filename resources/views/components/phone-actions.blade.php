@@ -24,7 +24,7 @@
 @if ($raw !== '' && ! $showCallActions)
     <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $raw }}</span>
 @elseif ($raw !== '')
-    <div {{ $attributes->class('inline-flex items-center justify-center gap-1.5') }}>
+    <div {{ $attributes->class('inline-flex items-center justify-start gap-1.5') }}>
         @if ($tel)
             <a
                 href="tel:{{ $tel }}"

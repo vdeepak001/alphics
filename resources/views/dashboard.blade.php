@@ -944,7 +944,7 @@
                                     </p>
                                 </div>
                                 @if ($isSales)
-                                    <div class="flex justify-center sm:flex-1">
+                                    <div class="flex justify-start sm:flex-1">
                                         <x-phone-actions :number="$lead->student_phone_no" />
                                     </div>
                                 @endif
@@ -1117,7 +1117,7 @@
                                         @endif
                                     </div>
                                     @if ($isSales)
-                                        <div class="flex justify-center sm:flex-1">
+                                        <div class="flex justify-start sm:flex-1">
                                             <x-phone-actions :number="$reminder->student_phone_no" />
                                         </div>
                                     @endif
