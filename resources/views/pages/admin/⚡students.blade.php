@@ -353,7 +353,7 @@ new #[Title('Students')] class extends Component {
                                 </span>
                             </td>
                             <td class="px-4 py-3">
-                                <div class="text-zinc-900 dark:text-white">{{ $student->student_phone_no }}</div>
+                                <x-phone-actions :number="$student->student_phone_no" />
                                 <div class="text-xs text-zinc-500 dark:text-zinc-400">
                                     {{ $student->contact_person ?: '—' }}</div>
                             </td>

@@ -915,8 +915,8 @@
                     <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                         @forelse ($recentLeads as $lead)
                             <div
-                                class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                                <div>
+                                class="flex flex-col gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 sm:flex-row sm:items-center dark:hover:bg-zinc-800/40">
+                                <div class="min-w-0 sm:flex-1">
                                     <p class="font-medium text-zinc-900 dark:text-white">
                                         {{ $lead->student_name ?: $lead->student_phone_no }}
                                         <span
@@ -924,7 +924,6 @@
                                     </p>
                                     <p class="text-xs text-zinc-500 dark:text-zinc-400">
                                         {{ $lead->course_interested ?: __('No course selected') }}
-                                        &bull; {{ $lead->student_phone_no }}
                                         {{ $lead->student_class ? '• ' . $lead->student_class : '' }}
                                         {{ $lead->student_school ? '• ' . $lead->student_school : '' }}
                                         @if ($lead->status === 'block' && $lead->demo_datetime)
@@ -937,7 +936,10 @@
                                         @endif
                                     </p>
                                 </div>
-                                <div class="flex items-center gap-2.5">
+                                <div class="flex justify-center sm:flex-1">
+                                    <x-phone-actions :number="$lead->student_phone_no" />
+                                </div>
+                                <div class="flex items-center justify-end gap-2.5 sm:flex-1">
                                     <span @class([
                                         'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
                                         'bg-sky-500 text-white shadow-xs' => $lead->status === 'open',
@@ -1073,8 +1075,8 @@
                         <div class="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                             @forelse ($callLaterReminders as $reminder)
                                 <div
-                                    class="flex items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                                    <div class="min-w-0">
+                                    class="flex flex-col gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 sm:flex-row sm:items-center dark:hover:bg-zinc-800/40">
+                                    <div class="min-w-0 sm:flex-1">
                                         <p class="truncate font-medium text-zinc-900 dark:text-white">
                                             {{ $reminder->student_name ?: $reminder->student_phone_no }}
                                             <span
@@ -1086,15 +1088,21 @@
                                                 </span>
                                             @endif
                                         </p>
-                                        <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                            {{ $reminder->student_phone_no }}
-                                            {{ $reminder->call_later_comment ? '• ' . $reminder->call_later_comment : '' }}
-                                        </p>
+                                        @if ($reminder->call_later_comment)
+                                            <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                                {{ $reminder->call_later_comment }}
+                                            </p>
+                                        @endif
                                     </div>
+                                    <div class="flex justify-center sm:flex-1">
+                                        <x-phone-actions :number="$reminder->student_phone_no" />
+                                    </div>
+                                    <div class="flex justify-end sm:flex-1">
                                     <a href="{{ route('leads.index', ['edit' => $reminder->lead_id]) }}" wire:navigate
                                         class="shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
                                         {{ __('Update') }}
                                     </a>
+                                    </div>
                                 </div>
                             @empty
                                 <div class="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">

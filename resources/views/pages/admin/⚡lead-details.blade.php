@@ -168,11 +168,17 @@ new #[Title('Lead Details')] class extends Component {
                     </span>
                 </div>
                 <flux:heading size="xl" class="mt-2">{{ $student_name ?: $student_phone_no }}</flux:heading>
+                <div class="mt-2">
+                    <x-phone-actions :number="$student_phone_no" />
+                </div>
                 <flux:text class="mt-1">
-                    {{ $student_phone_no }}
-                    {{ $course_interested ? '• ' . $course_interested : '' }}
+                    @if ($course_interested)
+                        {{ $course_interested }}
+                    @endif
                     @if ($demo_teacher_name)
-                        &bull;
+                        @if ($course_interested)
+                            &bull;
+                        @endif
                         <strong class="font-semibold text-zinc-900 dark:text-white">
                             {{ __('Demo by') }} {{ $demo_teacher_name }}
                             @if ($demo_taken_at_display)

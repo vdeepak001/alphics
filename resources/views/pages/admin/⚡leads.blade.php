@@ -358,8 +358,12 @@ new #[Title('Leads')] class extends Component {
                             </td>
                             <td class="px-4 py-3">
                                 <div class="font-medium text-zinc-900 dark:text-white">{{ $lead->student_name }}</div>
-                                <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $lead->student_phone_no }}
-                                    {{ $lead->email_id ? '• ' . $lead->email_id : '' }}</div>
+                                <div class="mt-1">
+                                    <x-phone-actions :number="$lead->student_phone_no" />
+                                </div>
+                                @if ($lead->email_id)
+                                    <div class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $lead->email_id }}</div>
+                                @endif
                             </td>
                             <td class="px-4 py-3">
                                 <div class="text-zinc-900 dark:text-white">{{ $lead->student_class ?: '—' }}</div>

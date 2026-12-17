@@ -84,7 +84,9 @@ class DashboardTest extends TestCase
         $this->actingAs($sales)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('LD-0002');
+            ->assertSee('LD-0002')
+            ->assertSee('tel:+919841310733', false)
+            ->assertSee('https://wa.me/919841310733', false);
     }
 
     public function test_super_admin_dashboard_shows_leads_for_the_selected_date(): void
