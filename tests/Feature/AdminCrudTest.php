@@ -747,4 +747,52 @@ class AdminCrudTest extends TestCase
         // Super Admin still sees all leads
         $this->actingAs($superAdmin)->get(route('leads.index'))->assertOk()->assertSee('Shared Open Student');
     }
+
+    public function test_sales_dashboard_shows_open_and_own_blocked_leads_but_hides_others_blocks(): void
+    {
+        $salesA = User::factory()->create(['name' => 'Sales Block A', 'role' => 'sales']);
+        $salesB = User::factory()->create(['name' => 'Sales Block B', 'role' => 'sales']);
+
+        Lead::create([
+            'lead_number' => 'AP10910',
+            'lead_date' => now()->toDateString(),
+            'student_phone_no' => '9876540010',
+            'student_name' => 'Open Lead Visible',
+            'status' => 'open',
+        ]);
+
+        $blockedLead = Lead::create([
+            'lead_number' => 'AP10911',
+            'lead_date' => now()->toDateString(),
+            'student_phone_no' => '9876540011',
+            'student_name' => 'Blocked By Sales A',
+            'status' => 'open',
+        ]);
+
+        Livewire::actingAs($salesA)
+            ->test('pages::admin.leads')
+            ->call('openEdit', $blockedLead->lead_id)
+            ->set('status', 'block')
+            ->set('demo_datetime', now()->addDay()->format('Y-m-d\TH:i'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->actingAs($salesA)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Open Lead Visible')
+            ->assertSee('Blocked By Sales A');
+
+        $this->actingAs($salesB)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Open Lead Visible')
+            ->assertDontSee('Blocked By Sales A');
+
+        $this->actingAs($salesB)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertSee('Open Lead Visible')
+            ->assertDontSee('Blocked By Sales A');
+    }
 }

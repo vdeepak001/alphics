@@ -8,15 +8,27 @@
         $isSales = auth()->user()?->isSales() ?? false;
         $teacherName = auth()->user()?->name;
         $recentLeads = \App\Models\Lead::query()
-            ->visibleToUser(auth()->user())
-            ->whereIn('status', $isTeacher ? ['block', 'demo'] : ['open', 'block', 'demo'])
-            ->when($isTeacher, function ($query) use ($teacherName) {
+            ->when($isSales, function ($query) use ($teacherName) {
                 $query->where(function ($q) use ($teacherName) {
-                    $q->whereNull('demo_teacher_name')->orWhere('demo_teacher_name', $teacherName);
+                    $q->where('status', 'open')
+                        ->orWhere(function ($blockQ) use ($teacherName) {
+                            $blockQ->where('status', 'block')
+                                ->where(function ($ownerQ) use ($teacherName) {
+                                    $ownerQ->whereNull('sales_person_name')
+                                        ->orWhere('sales_person_name', $teacherName);
+                                });
+                        });
                 });
             })
+            ->when($isTeacher, function ($query) use ($teacherName) {
+                $query->whereIn('status', ['block', 'demo'])
+                    ->where(function ($q) use ($teacherName) {
+                        $q->whereNull('demo_teacher_name')->orWhere('demo_teacher_name', $teacherName);
+                    });
+            })
+            ->when(! $isSales && ! $isTeacher, fn ($q) => $q->whereIn('status', ['open', 'block', 'demo']))
             ->orderByDesc('lead_id')
-            ->limit(5)
+            ->when(! $isSales, fn ($q) => $q->limit(5))
             ->get();
         $bookedLeadsQuery = $isTeacher
             ? \App\Models\Lead::query()
