@@ -292,6 +292,7 @@ class AdminCrudTest extends TestCase
             'student_phone_no' => '9876543210',
             'student_name' => 'Aarav',
             'status' => 'demo',
+            'sales_person_name' => $sales->name,
         ]);
 
         $this->actingAs($teacher)
@@ -360,6 +361,7 @@ class AdminCrudTest extends TestCase
             'student_name' => 'Ananya',
             'status' => 'demo',
             'demo_teacher_name' => 'Panel Teacher',
+            'sales_person_name' => $sales->name,
         ]);
 
         // Booking from lead details creates an online student and course_assigned row

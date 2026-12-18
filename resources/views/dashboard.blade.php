@@ -13,10 +13,7 @@
                     $q->where('status', 'open')
                         ->orWhere(function ($blockQ) use ($teacherName) {
                             $blockQ->where('status', 'block')
-                                ->where(function ($ownerQ) use ($teacherName) {
-                                    $ownerQ->whereNull('sales_person_name')
-                                        ->orWhere('sales_person_name', $teacherName);
-                                });
+                                ->where('sales_person_name', $teacherName);
                         });
                 });
             })

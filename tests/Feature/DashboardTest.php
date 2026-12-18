@@ -83,12 +83,74 @@ class DashboardTest extends TestCase
             ->assertForbidden();
 
         $sales = User::factory()->create(['role' => 'sales']);
+        $lead->update(['sales_person_name' => $sales->name]);
         $this->actingAs($sales)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('LD-0002')
             ->assertSee('tel:+919841310733', false)
             ->assertSee('https://wa.me/919841310733', false);
+    }
+
+    public function test_sales_only_sees_open_leads_and_own_blocked_leads(): void
+    {
+        $asha = User::factory()->create(['role' => 'sales', 'name' => 'Asha']);
+        $usha = User::factory()->create(['role' => 'sales', 'name' => 'Usha']);
+
+        Lead::create([
+            'lead_number' => 'AP-OPEN',
+            'lead_date' => '2026-12-18',
+            'student_phone_no' => '9000000001',
+            'student_name' => 'Open Student',
+            'status' => 'open',
+        ]);
+
+        $ashaBlock = Lead::create([
+            'lead_number' => 'AP-ASHA',
+            'lead_date' => '2026-12-18',
+            'student_phone_no' => '9000000002',
+            'student_name' => 'Asha Block Student',
+            'status' => 'block',
+            'sales_person_name' => $asha->name,
+        ]);
+
+        $nullBlock = Lead::create([
+            'lead_number' => 'AP-NULL',
+            'lead_date' => '2026-12-18',
+            'student_phone_no' => '9000000003',
+            'student_name' => 'Legacy Null Block',
+            'status' => 'block',
+            'sales_person_name' => null,
+        ]);
+
+        $this->actingAs($asha)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('AP-OPEN')
+            ->assertSee('AP-ASHA')
+            ->assertDontSee('AP-NULL');
+
+        $this->actingAs($usha)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('AP-OPEN')
+            ->assertDontSee('AP-ASHA')
+            ->assertDontSee('AP-NULL');
+
+        $this->actingAs($usha)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertSee('AP-OPEN')
+            ->assertDontSee('AP-ASHA')
+            ->assertDontSee('AP-NULL');
+
+        $this->actingAs($usha)
+            ->get(route('leads.show', $ashaBlock->lead_id))
+            ->assertForbidden();
+
+        $this->actingAs($usha)
+            ->get(route('leads.show', $nullBlock->lead_id))
+            ->assertForbidden();
     }
 
     public function test_super_admin_dashboard_shows_leads_for_the_selected_date(): void

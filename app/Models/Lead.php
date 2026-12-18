@@ -95,10 +95,6 @@ class Lead extends Model
 
         return $query->where(function (Builder $q) use ($user) {
             $q->where('status', 'open')
-                ->orWhere(function (Builder $inner) use ($user) {
-                    $inner->whereNull('sales_person_name')
-                        ->whereNull('booked_by_name');
-                })
                 ->orWhere('sales_person_name', $user->name)
                 ->orWhere('booked_by_name', $user->name);
         });
@@ -111,10 +107,6 @@ class Lead extends Model
         }
 
         if ($this->status === 'open') {
-            return true;
-        }
-
-        if (! $this->sales_person_name && ! $this->booked_by_name) {
             return true;
         }
 
