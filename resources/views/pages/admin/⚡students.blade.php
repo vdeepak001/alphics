@@ -76,6 +76,7 @@ new #[Title('Students')] class extends Component {
     public function students()
     {
         return Student::query()
+            ->visibleToUser(auth()->user())
             ->with(['courseAssignments'])
             ->when($this->search !== '', function ($query) {
                 $query->where(function ($q) {

@@ -177,6 +177,28 @@ class DashboardTest extends TestCase
         $this->actingAs($usha)
             ->get(route('leads.show', $nullBlock->lead_id))
             ->assertForbidden();
+
+        $ushaBookedLead = Lead::create([
+            'lead_number' => 'AP-USHA-STU',
+            'lead_date' => '2026-12-18',
+            'student_phone_no' => '9000000006',
+            'student_name' => 'Usha Booked Student',
+            'status' => 'booked',
+            'sales_person_name' => $usha->name,
+            'booked_by_name' => $usha->name,
+            'course_interested' => 'Kids Alphics',
+        ]);
+        $ushaBookedLead->syncBookedStudentAndCourses();
+
+        $this->actingAs($usha)
+            ->get(route('students.index'))
+            ->assertOk()
+            ->assertSee('AP-USHA-STU');
+
+        $this->actingAs($asha)
+            ->get(route('students.index'))
+            ->assertOk()
+            ->assertDontSee('AP-USHA-STU');
     }
 
     public function test_super_admin_dashboard_shows_leads_for_the_selected_date(): void

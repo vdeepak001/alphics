@@ -3,7 +3,7 @@
         $adminUsersCount = \App\Models\AdminUser::count();
         $coursesCount = \App\Models\Course::count();
         $leadsCount = \App\Models\Lead::visibleToUser(auth()->user())->count();
-        $studentsCount = \App\Models\Student::count();
+        $studentsCount = \App\Models\Student::visibleToUser(auth()->user())->count();
         $isTeacher = auth()->user()?->isTeacher() ?? false;
         $isSales = auth()->user()?->isSales() ?? false;
         $teacherName = auth()->user()?->name;
