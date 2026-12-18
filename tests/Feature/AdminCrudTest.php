@@ -699,4 +699,52 @@ class AdminCrudTest extends TestCase
         $this->assertSame(20, Livewire::test('pages::admin.students')->instance()->students->perPage());
         $this->assertSame(20, Livewire::test('pages::admin.courses')->instance()->courses->perPage());
     }
+
+    public function test_called_lead_is_locked_to_the_sales_person_who_updated_it(): void
+    {
+        $salesA = User::factory()->create(['name' => 'Sales Alpha', 'role' => 'sales']);
+        $salesB = User::factory()->create(['name' => 'Sales Beta', 'role' => 'sales']);
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+        $lead = Lead::create([
+            'lead_number' => 'AP10900',
+            'lead_date' => now()->toDateString(),
+            'student_phone_no' => '9876540001',
+            'student_name' => 'Shared Open Student',
+            'status' => 'open',
+        ]);
+
+        // Both Sales A and Sales B can see an open lead
+        $this->actingAs($salesA)->get(route('leads.index'))->assertOk()->assertSee('Shared Open Student');
+        $this->actingAs($salesB)->get(route('leads.index'))->assertOk()->assertSee('Shared Open Student');
+
+        // Sales A calls and updates the lead to call_later
+        Livewire::actingAs($salesA)
+            ->test('pages::admin.leads')
+            ->call('openEdit', $lead->lead_id)
+            ->set('status', 'call_later')
+            ->set('call_later_date', now()->toDateString())
+            ->set('call_later_comment', 'Called once')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $lead->refresh();
+        $this->assertSame('Sales Alpha', $lead->sales_person_name);
+
+        // Sales A can still view and update it; Sales B cannot see or edit it
+        $this->actingAs($salesA)->get(route('leads.index'))->assertOk()->assertSee('Shared Open Student');
+        $this->actingAs($salesA)->get(route('leads.show', $lead->lead_id))->assertOk();
+
+        $this->actingAs($salesB)->get(route('leads.index'))->assertOk()->assertDontSee('Shared Open Student');
+        $this->actingAs($salesB)->get(route('dashboard'))->assertOk()->assertDontSee('Shared Open Student');
+        $this->actingAs($salesB)->get(route('leads.show', $lead->lead_id))->assertForbidden();
+
+        Livewire::actingAs($salesB)
+            ->test('pages::admin.leads')
+            ->call('openEdit', $lead->lead_id)
+            ->assertForbidden();
+
+        // Super Admin still sees all leads
+        $this->actingAs($superAdmin)->get(route('leads.index'))->assertOk()->assertSee('Shared Open Student');
+    }
 }

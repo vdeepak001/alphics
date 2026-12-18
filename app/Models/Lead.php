@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'class_to_time',
     'demo_teacher_name',
     'booked_by_name',
+    'sales_person_name',
     'demo_taken_at',
     'demo_completed_at',
 ])]
@@ -83,6 +85,30 @@ class Lead extends Model
     public function courseAssignments(): HasMany
     {
         return $this->hasMany(CourseAssigned::class, 'lead_id', 'lead_id');
+    }
+
+    public function scopeVisibleToUser(Builder $query, ?User $user): Builder
+    {
+        if (! $user || ! $user->isSales()) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('status', 'open')
+                ->orWhere('sales_person_name', $user->name)
+                ->orWhere('booked_by_name', $user->name);
+        });
+    }
+
+    public function isAccessibleBy(?User $user): bool
+    {
+        if (! $user || ! $user->isSales()) {
+            return true;
+        }
+
+        return $this->status === 'open'
+            || $this->sales_person_name === $user->name
+            || $this->booked_by_name === $user->name;
     }
 
     public function syncBookedStudentAndCourses(): void

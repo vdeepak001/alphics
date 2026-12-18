@@ -74,6 +74,7 @@ new #[Title('Leads')] class extends Component {
     public function leads()
     {
         return Lead::query()
+            ->visibleToUser(auth()->user())
             ->when($this->search !== '', function ($query) {
                 $query->where(function ($q) {
                     $q->where('lead_number', 'like', "%{$this->search}%")
@@ -93,7 +94,7 @@ new #[Title('Leads')] class extends Component {
     #[Computed]
     public function statusCounts(): array
     {
-        $counts = Lead::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all();
+        $counts = Lead::query()->visibleToUser(auth()->user())->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all();
 
         $result = ['all' => array_sum($counts)];
         foreach (array_keys(Lead::STATUSES) as $key) {
@@ -134,6 +135,7 @@ new #[Title('Leads')] class extends Component {
     public function openEdit(int $id): void
     {
         $lead = Lead::findOrFail($id);
+        abort_unless($lead->isAccessibleBy(auth()->user()), 403);
 
         $this->editingId = $lead->lead_id;
         $this->lead_number = $lead->lead_number;
@@ -205,8 +207,14 @@ new #[Title('Leads')] class extends Component {
 
         if ($this->editingId) {
             $lead = Lead::findOrFail($this->editingId);
+            abort_unless($lead->isAccessibleBy(auth()->user()), 403);
             if ($validated['status'] === 'booked' && ! $lead->booked_by_name) {
                 $validated['booked_by_name'] = auth()->user()?->name;
+            }
+            if (auth()->user()?->isSales()) {
+                $validated['sales_person_name'] = $validated['status'] === 'open'
+                    ? null
+                    : ($lead->sales_person_name ?: auth()->user()->name);
             }
             $lead->update($validated);
             $lead->syncBookedStudentAndCourses();
@@ -224,6 +232,8 @@ new #[Title('Leads')] class extends Component {
 
     public function confirmDelete(int $id): void
     {
+        $lead = Lead::findOrFail($id);
+        abort_unless($lead->isAccessibleBy(auth()->user()), 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
@@ -231,7 +241,9 @@ new #[Title('Leads')] class extends Component {
     public function delete(): void
     {
         if ($this->deletingId) {
-            Lead::findOrFail($this->deletingId)->delete();
+            $lead = Lead::findOrFail($this->deletingId);
+            abort_unless($lead->isAccessibleBy(auth()->user()), 403);
+            $lead->delete();
             Flux::toast(variant: 'success', text: __('Lead deleted.'));
         }
 

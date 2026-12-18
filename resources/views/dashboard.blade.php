@@ -2,12 +2,13 @@
     @php
         $adminUsersCount = \App\Models\AdminUser::count();
         $coursesCount = \App\Models\Course::count();
-        $leadsCount = \App\Models\Lead::count();
+        $leadsCount = \App\Models\Lead::visibleToUser(auth()->user())->count();
         $studentsCount = \App\Models\Student::count();
         $isTeacher = auth()->user()?->isTeacher() ?? false;
         $isSales = auth()->user()?->isSales() ?? false;
         $teacherName = auth()->user()?->name;
         $recentLeads = \App\Models\Lead::query()
+            ->visibleToUser(auth()->user())
             ->whereIn('status', $isTeacher ? ['block', 'demo'] : ['open', 'block', 'demo'])
             ->when($isTeacher, function ($query) use ($teacherName) {
                 $query->where(function ($q) use ($teacherName) {
@@ -29,6 +30,7 @@
         $reminderDate = request()->string('reminder_date')->toString() ?: now()->toDateString();
         $callLaterReminders = !$isTeacher
             ? \App\Models\Lead::query()
+                ->visibleToUser(auth()->user())
                 ->where('status', 'call_later')
                 ->whereDate('call_later_date', '<=', $reminderDate)
                 ->orderByDesc('call_later_date')

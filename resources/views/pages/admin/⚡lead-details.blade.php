@@ -40,6 +40,7 @@ new #[Title('Lead Details')] class extends Component {
         abort_unless(auth()->user()?->canManageLeads(), 403);
 
         $record = Lead::findOrFail($lead);
+        abort_unless($record->isAccessibleBy(auth()->user()), 403);
 
         $this->leadId = $record->lead_id;
         $this->lead_number = $record->lead_number;
@@ -141,8 +142,14 @@ new #[Title('Lead Details')] class extends Component {
         $validated['booked_by_name'] = $validated['booked_by_name'] ?: null;
 
         $lead = Lead::findOrFail($this->leadId);
+        abort_unless($lead->isAccessibleBy(auth()->user()), 403);
         if ($validated['status'] === 'booked' && ! $validated['booked_by_name']) {
             $validated['booked_by_name'] = $lead->booked_by_name ?: auth()->user()?->name;
+        }
+        if (auth()->user()?->isSales()) {
+            $validated['sales_person_name'] = $validated['status'] === 'open'
+                ? null
+                : ($lead->sales_person_name ?: auth()->user()->name);
         }
         $lead->update($validated);
         $lead->syncBookedStudentAndCourses();
