@@ -123,25 +123,51 @@ class DashboardTest extends TestCase
             'sales_person_name' => null,
         ]);
 
+        $ushaBoth = Lead::create([
+            'lead_number' => 'AP-USHA-BOTH',
+            'lead_date' => '2026-12-18',
+            'student_phone_no' => '9000000004',
+            'student_name' => 'Usha Both Match',
+            'status' => 'block',
+            'sales_person_name' => $usha->name,
+            'booked_by_name' => $usha->name,
+        ]);
+
+        $mismatch = Lead::create([
+            'lead_number' => 'AP-MISMATCH',
+            'lead_date' => '2026-12-18',
+            'student_phone_no' => '9000000005',
+            'student_name' => 'Mismatch Owner',
+            'status' => 'block',
+            'sales_person_name' => $usha->name,
+            'booked_by_name' => $asha->name,
+        ]);
+
         $this->actingAs($asha)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('AP-OPEN')
             ->assertSee('AP-ASHA')
+            ->assertDontSee('AP-USHA-BOTH')
+            ->assertDontSee('AP-MISMATCH')
             ->assertDontSee('AP-NULL');
 
         $this->actingAs($usha)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('AP-OPEN')
+            ->assertSee('AP-USHA-BOTH')
             ->assertDontSee('AP-ASHA')
+            ->assertDontSee('AP-MISMATCH')
             ->assertDontSee('AP-NULL');
 
         $this->actingAs($usha)
             ->get(route('leads.index'))
             ->assertOk()
             ->assertSee('AP-OPEN')
+            ->assertSee('AP-USHA-BOTH')
             ->assertDontSee('AP-ASHA')
+            ->assertDontSee('AP-MISMATCH')
             ->assertDontSee('AP-NULL');
 
         $this->actingAs($usha)

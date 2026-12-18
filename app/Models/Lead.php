@@ -95,8 +95,17 @@ class Lead extends Model
 
         return $query->where(function (Builder $q) use ($user) {
             $q->where('status', 'open')
-                ->orWhere('sales_person_name', $user->name)
-                ->orWhere('booked_by_name', $user->name);
+                ->orWhere(function (Builder $owned) use ($user) {
+                    $owned->where('sales_person_name', $user->name)
+                        ->where(function (Builder $b) use ($user) {
+                            $b->whereNull('booked_by_name')
+                                ->orWhere('booked_by_name', $user->name);
+                        });
+                })
+                ->orWhere(function (Builder $legacyBooked) use ($user) {
+                    $legacyBooked->whereNull('sales_person_name')
+                        ->where('booked_by_name', $user->name);
+                });
         });
     }
 
@@ -108,6 +117,11 @@ class Lead extends Model
 
         if ($this->status === 'open') {
             return true;
+        }
+
+        if ($this->sales_person_name && $this->booked_by_name) {
+            return $this->sales_person_name === $user->name
+                && $this->booked_by_name === $user->name;
         }
 
         return $this->sales_person_name === $user->name
