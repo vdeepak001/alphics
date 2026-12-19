@@ -48,6 +48,11 @@ new #[Title('Leads')] class extends Component {
     {
         abort_unless(auth()->user()?->canManageLeads(), 403);
 
+        $requestedStatus = request()->string('status')->toString();
+        if ($requestedStatus !== '' && array_key_exists($requestedStatus, Lead::STATUSES)) {
+            $this->statusFilter = $requestedStatus;
+        }
+
         if (request()->boolean('create')) {
             $this->openCreate();
         } elseif (request()->integer('edit') > 0) {

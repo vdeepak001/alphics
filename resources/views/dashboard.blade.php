@@ -6,6 +6,12 @@
         $studentsCount = \App\Models\Student::visibleToUser(auth()->user())->count();
         $isTeacher = auth()->user()?->isTeacher() ?? false;
         $isSales = auth()->user()?->isSales() ?? false;
+        $salesStatusCounts = $isSales
+            ? \App\Models\Lead::visibleToUser(auth()->user())
+                ->selectRaw('status, COUNT(*) as aggregate')
+                ->groupBy('status')
+                ->pluck('aggregate', 'status')
+            : collect();
         $teacherName = auth()->user()?->name;
         $recentLeads = \App\Models\Lead::query()
             ->when($isSales, function ($query) use ($teacherName) {
@@ -299,6 +305,84 @@
         </div>
 
         <!-- Summary KPI Cards -->
+        @if ($isSales)
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                <a href="{{ route('leads.index', ['status' => 'block']) }}" wire:navigate
+                    class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-rose-500/50">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-500 to-pink-500"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                            {{ __('Lock') }}</p>
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
+                            <flux:icon name="lock-closed" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                        {{ (int) ($salesStatusCounts['block'] ?? 0) }}</p>
+                    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ __('Locked leads') }}</p>
+                </a>
+
+                <a href="{{ route('leads.index', ['status' => 'demo']) }}" wire:navigate
+                    class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-purple-500/50">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-purple-500 to-violet-500"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                            {{ __('Demo') }}</p>
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400">
+                            <flux:icon name="presentation-chart-line" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                        {{ (int) ($salesStatusCounts['demo'] ?? 0) }}</p>
+                    <p class="mt-1 text-xs text-purple-600 dark:text-purple-400">{{ __('Demo scheduled') }}</p>
+                </a>
+
+                <a href="{{ route('leads.index', ['status' => 'booked']) }}" wire:navigate
+                    class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-emerald-500/50">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                            {{ __('Booked') }}</p>
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                            <flux:icon name="check-circle" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                        {{ (int) ($salesStatusCounts['booked'] ?? 0) }}</p>
+                    <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">{{ __('Enrolled students') }}</p>
+                </a>
+
+                <a href="{{ route('leads.index', ['status' => 'call_later']) }}" wire:navigate
+                    class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-amber-500/50">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                            {{ __('Call Later') }}</p>
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                            <flux:icon name="phone" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                        {{ (int) ($salesStatusCounts['call_later'] ?? 0) }}</p>
+                    <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ __('Follow-up scheduled') }}</p>
+                </a>
+
+                <a href="{{ route('leads.index', ['status' => 'not_interested']) }}" wire:navigate
+                    class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-zinc-600">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-zinc-400 to-slate-500"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                            {{ __('Not Interested / No Response') }}</p>
+                        <span class="flex size-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                            <flux:icon name="x-circle" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                        {{ (int) (($salesStatusCounts['not_interested'] ?? 0) + ($salesStatusCounts['no_response'] ?? 0)) }}</p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Closed / unreachable') }}</p>
+                </a>
+            </div>
+        @else
         <div @class([
             'grid gap-4 sm:grid-cols-2',
             'xl:grid-cols-4' => auth()->user()?->isSuperAdmin(),
@@ -376,6 +460,7 @@
                 <p class="mt-1 text-xs text-indigo-600 dark:text-indigo-400">{{ __('Active curriculum catalog') }}</p>
             </a>
         </div>
+        @endif
 
         @if ($isSuperAdmin)
             <div class="grid gap-6 lg:grid-cols-12">
