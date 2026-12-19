@@ -111,7 +111,7 @@ new #[Title('Admin Users')] class extends Component {
             ],
             'phone_no' => ['nullable', 'string', 'max:50'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
-            'role' => ['required', Rule::in(['super_admin', 'admin', 'teacher', 'sales', 'accounts'])],
+            'role' => ['required', Rule::in(['super_admin', 'admin', 'teacher', 'sales', 'sales_admin', 'accounts'])],
             'type' => ['nullable', Rule::in(['full_time', 'part_time', 'contract'])],
             'teaching_courses' => ['array'],
             'active_status' => ['boolean'],
@@ -235,6 +235,7 @@ new #[Title('Admin Users')] class extends Component {
                 <option value="admin">{{ __('Admin') }}</option>
                 <option value="teacher">{{ __('Teacher') }}</option>
                 <option value="sales">{{ __('Sales') }}</option>
+                <option value="sales_admin">{{ __('Sales Admin') }}</option>
                 <option value="accounts">{{ __('Accounts') }}</option>
             </flux:select>
         </div>
@@ -278,6 +279,7 @@ new #[Title('Admin Users')] class extends Component {
                                     'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' => $item->role === 'admin',
                                     'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $item->role === 'teacher',
                                     'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $item->role === 'sales',
+                                    'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300' => $item->role === 'sales_admin',
                                     'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300' => $item->role === 'accounts',
                                 ])>
                                     {{ str($item->role)->replace('_', ' ')->title() }}
@@ -363,6 +365,7 @@ new #[Title('Admin Users')] class extends Component {
                     <option value="admin">{{ __('Admin') }}</option>
                     <option value="teacher">{{ __('Teacher') }}</option>
                     <option value="sales">{{ __('Sales') }}</option>
+                    <option value="sales_admin">{{ __('Sales Admin') }}</option>
                     <option value="accounts">{{ __('Accounts') }}</option>
                 </flux:select>
 
@@ -375,7 +378,7 @@ new #[Title('Admin Users')] class extends Component {
 
             @if ($role === 'teacher')
                 <div>
-                    <flux:label>{{ __('Teaching Courses (by Category)') }}</flux:label>
+                    <flux:label>{{ __('Teaching Courses (by Category) (Optional)') }}</flux:label>
                     <div class="mt-2 max-h-52 space-y-3 overflow-y-auto rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
                         @php
                             $groupedCourses = $this->availableCourses->groupBy('category');

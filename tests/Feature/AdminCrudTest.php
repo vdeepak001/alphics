@@ -877,4 +877,67 @@ class AdminCrudTest extends TestCase
             ->get(route('teachers.index'))
             ->assertForbidden();
     }
+
+    public function test_teacher_can_manage_teaching_courses_in_settings(): void
+    {
+        $teacherUser = User::factory()->create([
+            'name' => 'Settings Teacher',
+            'email' => 'settingsteacher@alphics.test',
+            'role' => 'teacher',
+        ]);
+
+        $adminTeacher = AdminUser::create([
+            'name' => 'Settings Teacher',
+            'email' => 'settingsteacher@alphics.test',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'active_status' => true,
+            'teaching_courses' => ['Kids Alphics'],
+        ]);
+
+        Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
+            'course_name' => 'Kids Alphics',
+            'time_period' => '4 Weeks',
+            'active_status' => true,
+        ]);
+
+        Course::create([
+            'category' => 'Adults',
+            'course_language' => 'English',
+            'course_name' => 'Spoken English',
+            'time_period' => '8 Weeks',
+            'active_status' => true,
+        ]);
+
+        Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
+            'course_name' => 'Inactive Course',
+            'time_period' => '4 Weeks',
+            'active_status' => false,
+        ]);
+
+        $this->actingAs($teacherUser)
+            ->get(route('courses.edit'))
+            ->assertOk()
+            ->assertSee('Kids Alphics')
+            ->assertSee('Spoken English')
+            ->assertDontSee('Inactive Course');
+
+        Livewire::actingAs($teacherUser)
+            ->test('pages::settings.courses')
+            ->set('teaching_courses', ['Kids Alphics', 'Spoken English'])
+            ->call('saveCourses')
+            ->assertHasNoErrors();
+
+        $adminTeacher->refresh();
+        $this->assertSame(['Kids Alphics', 'Spoken English'], $adminTeacher->teaching_courses);
+
+        $sales = User::factory()->create(['role' => 'sales']);
+        $this->actingAs($sales)
+            ->get(route('courses.edit'))
+            ->assertForbidden();
+    }
 }

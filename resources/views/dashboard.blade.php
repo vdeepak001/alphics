@@ -6,8 +6,10 @@
         $studentsCount = \App\Models\Student::visibleToUser(auth()->user())->count();
         $isTeacher = auth()->user()?->isTeacher() ?? false;
         $isSales = auth()->user()?->isSales() ?? false;
-        $salesStatusCounts = $isSales
-            ? \App\Models\Lead::visibleToUser(auth()->user())
+        $isSalesAdmin = auth()->user()?->isSalesAdmin() ?? false;
+        $isSalesDashboard = $isSales || $isSalesAdmin;
+        $salesStatusCounts = $isSalesDashboard
+            ? ($isSalesAdmin ? \App\Models\Lead::query() : \App\Models\Lead::visibleToUser(auth()->user()))
                 ->selectRaw('status, COUNT(*) as aggregate')
                 ->groupBy('status')
                 ->pluck('aggregate', 'status')
@@ -33,9 +35,10 @@
                         $q->whereNull('demo_teacher_name')->orWhere('demo_teacher_name', $teacherName);
                     });
             })
-            ->when(! $isSales && ! $isTeacher, fn ($q) => $q->whereIn('status', ['open', 'block', 'demo']))
+            ->when($isSalesAdmin, fn ($q) => $q->whereIn('status', ['open', 'block']))
+            ->when(! $isSalesDashboard && ! $isTeacher, fn ($q) => $q->whereIn('status', ['open', 'block', 'demo']))
             ->orderByDesc('lead_id')
-            ->when(! $isSales, fn ($q) => $q->limit(5))
+            ->when(! $isSalesDashboard, fn ($q) => $q->limit(5))
             ->get();
         $bookedLeadsQuery = $isTeacher
             ? \App\Models\Lead::query()
@@ -305,7 +308,7 @@
         </div>
 
         <!-- Summary KPI Cards -->
-        @if ($isSales)
+        @if ($isSalesDashboard)
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 <a href="{{ route('leads.index', ['status' => 'block']) }}" wire:navigate
                     class="group relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-rose-500/50">
@@ -1021,10 +1024,10 @@
                         @forelse ($recentLeads as $lead)
                             <div @class([
                                 'flex gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40',
-                                'flex-col sm:flex-row sm:items-center' => $isSales,
-                                'items-center justify-between' => ! $isSales,
+                                'flex-col sm:flex-row sm:items-center' => $isSalesDashboard,
+                                'items-center justify-between' => ! $isSalesDashboard,
                             ])>
-                                <div @class(['min-w-0', 'sm:flex-1' => $isSales])>
+                                <div @class(['min-w-0', 'sm:flex-1' => $isSalesDashboard])>
                                     <p class="font-medium text-zinc-900 dark:text-white">
                                         {{ $lead->student_name ?: $lead->student_phone_no }}
                                         <span
@@ -1032,7 +1035,7 @@
                                     </p>
                                     <p class="text-xs text-zinc-500 dark:text-zinc-400">
                                         {{ $lead->course_interested ?: __('No course selected') }}
-                                        @unless ($isSales)
+                                        @unless ($isSalesDashboard)
                                             &bull; {{ $lead->student_phone_no }}
                                         @endunless
                                         {{ $lead->student_class ? '• ' . $lead->student_class : '' }}
@@ -1047,14 +1050,14 @@
                                         @endif
                                     </p>
                                 </div>
-                                @if ($isSales)
+                                @if ($isSalesDashboard)
                                     <div class="flex justify-start sm:flex-1">
                                         <x-phone-actions :number="$lead->student_phone_no" />
                                     </div>
                                 @endif
                                 <div @class([
                                     'flex items-center gap-2.5',
-                                    'justify-end sm:flex-1' => $isSales,
+                                    'justify-end sm:flex-1' => $isSalesDashboard,
                                 ])>
                                     <span @class([
                                         'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
@@ -1194,10 +1197,10 @@
                             @forelse ($callLaterReminders as $reminder)
                                 <div @class([
                                     'flex gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40',
-                                    'flex-col sm:flex-row sm:items-center' => $isSales,
-                                    'items-center justify-between' => ! $isSales,
+                                    'flex-col sm:flex-row sm:items-center' => $isSalesDashboard,
+                                    'items-center justify-between' => ! $isSalesDashboard,
                                 ])>
-                                    <div @class(['min-w-0', 'sm:flex-1' => $isSales])>
+                                    <div @class(['min-w-0', 'sm:flex-1' => $isSalesDashboard])>
                                         <p class="truncate font-medium text-zinc-900 dark:text-white">
                                             {{ $reminder->student_name ?: $reminder->student_phone_no }}
                                             <span
@@ -1209,7 +1212,7 @@
                                                 </span>
                                             @endif
                                         </p>
-                                        @if ($isSales)
+                                        @if ($isSalesDashboard)
                                             @if ($reminder->call_later_comment)
                                                 <p class="truncate text-xs text-zinc-500 dark:text-zinc-400">
                                                     {{ $reminder->call_later_comment }}
@@ -1222,12 +1225,12 @@
                                             </p>
                                         @endif
                                     </div>
-                                    @if ($isSales)
+                                    @if ($isSalesDashboard)
                                         <div class="flex justify-start sm:flex-1">
                                             <x-phone-actions :number="$reminder->student_phone_no" />
                                         </div>
                                     @endif
-                                    <div @class(['flex', 'justify-end sm:flex-1' => $isSales])>
+                                    <div @class(['flex', 'justify-end sm:flex-1' => $isSalesDashboard])>
                                     <a href="{{ route('leads.index', ['edit' => $reminder->lead_id]) }}" wire:navigate
                                         class="shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
                                         {{ __('Update') }}

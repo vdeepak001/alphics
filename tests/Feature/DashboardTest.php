@@ -239,4 +239,52 @@ class DashboardTest extends TestCase
             ->assertSee('Booked')
             ->assertDontSee('Recent Leads');
     }
+
+    public function test_sales_admin_dashboard_shows_sales_cards_with_all_sales_totals(): void
+    {
+        $salesAdmin = User::factory()->create(['role' => 'sales_admin', 'name' => 'Sales Head']);
+        $asha = User::factory()->create(['role' => 'sales', 'name' => 'Asha']);
+        $usha = User::factory()->create(['role' => 'sales', 'name' => 'Usha']);
+
+        Lead::create([
+            'lead_number' => 'AP-SA-1',
+            'lead_date' => '2026-12-19',
+            'student_phone_no' => '9111100001',
+            'student_name' => 'Asha Locked',
+            'status' => 'block',
+            'sales_person_name' => $asha->name,
+        ]);
+
+        Lead::create([
+            'lead_number' => 'AP-SA-2',
+            'lead_date' => '2026-12-19',
+            'student_phone_no' => '9111100002',
+            'student_name' => 'Usha Locked',
+            'status' => 'block',
+            'sales_person_name' => $usha->name,
+        ]);
+
+        Lead::create([
+            'lead_number' => 'AP-SA-3',
+            'lead_date' => '2026-12-19',
+            'student_phone_no' => '9111100003',
+            'student_name' => 'Usha Booked',
+            'status' => 'booked',
+            'sales_person_name' => $usha->name,
+            'booked_by_name' => $usha->name,
+        ]);
+
+        $this->actingAs($salesAdmin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Sales Admin Workspace')
+            ->assertSee('Lock')
+            ->assertSee('Demo')
+            ->assertSee('Booked')
+            ->assertSee('Call Later')
+            ->assertSee('Not Interested / No Response')
+            ->assertSee('AP-SA-1')
+            ->assertSee('AP-SA-2')
+            ->assertSee(route('teachers.index'));
+    }
 }
