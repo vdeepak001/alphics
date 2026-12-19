@@ -183,6 +183,9 @@
                 'Website' => ['bar' => 'bg-indigo-500', 'dot' => 'bg-indigo-500', 'hex' => '#6366f1'],
                 'Linkedin' => ['bar' => 'bg-sky-600', 'dot' => 'bg-sky-600', 'hex' => '#0284c7'],
                 'Reference' => ['bar' => 'bg-amber-500', 'dot' => 'bg-amber-500', 'hex' => '#f59e0b'],
+                'School' => ['bar' => 'bg-teal-500', 'dot' => 'bg-teal-500', 'hex' => '#14b8a6'],
+                'Offline' => ['bar' => 'bg-orange-500', 'dot' => 'bg-orange-500', 'hex' => '#f97316'],
+                'Vacancy' => ['bar' => 'bg-purple-500', 'dot' => 'bg-purple-500', 'hex' => '#a855f7'],
             ];
 
             $sourceDailyRaw = \App\Models\Lead::query()

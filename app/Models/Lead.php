@@ -51,6 +51,9 @@ class Lead extends Model
         'Website',
         'Linkedin',
         'Reference',
+        'School',
+        'Offline',
+        'Vacancy',
     ];
 
     public const WEEKDAYS = [
