@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AdminUser;
+use App\Models\Student;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -33,6 +34,16 @@ new #[Title('Teacher')] class extends Component {
             ->orderBy('name')
             ->paginate(20);
     }
+
+    #[Computed]
+    public function activeStudentCounts()
+    {
+        return Student::query()
+            ->whereNull('end_date')
+            ->selectRaw('teacher_assigned, COUNT(*) as aggregate')
+            ->groupBy('teacher_assigned')
+            ->pluck('aggregate', 'teacher_assigned');
+    }
 }; ?>
 
 <div class="space-y-6">
@@ -64,7 +75,7 @@ new #[Title('Teacher')] class extends Component {
                         <th class="px-4 py-3">{{ __('Phone') }}</th>
                         <th class="px-4 py-3">{{ __('Type') }}</th>
                         <th class="px-4 py-3">{{ __('Teaching Courses') }}</th>
-                        <th class="px-4 py-3">{{ __('Status') }}</th>
+                        <th class="px-4 py-3">{{ __('Active Students') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -101,7 +112,7 @@ new #[Title('Teacher')] class extends Component {
                             </td>
                             <td class="px-4 py-3">
                                 <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                                    {{ __('Active') }}
+                                    {{ (int) ($this->activeStudentCounts[$teacher->name] ?? 0) }}
                                 </span>
                             </td>
                         </tr>

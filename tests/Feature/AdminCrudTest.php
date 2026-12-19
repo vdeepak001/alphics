@@ -832,11 +832,35 @@ class AdminCrudTest extends TestCase
             'active_status' => true,
         ]);
 
+        Student::create([
+            'student_number' => 'AP90001',
+            'student_phone_no' => '9999900001',
+            'student_name' => 'Student One',
+            'student_type' => 'online',
+            'course_studying' => 'Kids Alphics',
+            'teacher_assigned' => 'Active Teacher One',
+            'start_date' => now()->toDateString(),
+            'end_date' => null,
+        ]);
+
+        Student::create([
+            'student_number' => 'AP90002',
+            'student_phone_no' => '9999900002',
+            'student_name' => 'Completed Student',
+            'student_type' => 'online',
+            'course_studying' => 'Kids Alphics',
+            'teacher_assigned' => 'Active Teacher One',
+            'start_date' => now()->subMonth()->toDateString(),
+            'end_date' => now()->toDateString(),
+        ]);
+
         $this->actingAs($sales)
             ->get(route('teachers.index'))
             ->assertOk()
+            ->assertSee('Active Students')
             ->assertSee('Active Teacher One')
             ->assertSee('Kids Alphics')
+            ->assertSee('>1<', false)
             ->assertDontSee('Inactive Teacher Two')
             ->assertDontSee('Sales Colleague');
 
