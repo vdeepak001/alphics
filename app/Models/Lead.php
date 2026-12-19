@@ -40,6 +40,7 @@ class Lead extends Model
         'call_later' => 'Call Later',
         'not_interested' => 'Not Interested',
         'no_response' => 'No Response',
+        'block' => 'Block',
         'block' => 'Lock',
         'demo' => 'Demo',
         'booked' => 'Booked',
