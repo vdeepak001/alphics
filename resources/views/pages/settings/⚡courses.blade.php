@@ -17,7 +17,22 @@ new #[Title('Courses settings')] class extends Component {
         abort_unless($user?->isTeacher(), 403);
 
         $adminUser = $this->resolveTeacherAdminUser();
-        $this->teaching_courses = array_values($adminUser?->teaching_courses ?? []);
+        $saved = array_values($adminUser?->teaching_courses ?? []);
+        $available = $this->availableCourses;
+
+        $normalized = [];
+        foreach ($saved as $entry) {
+            if (str_contains((string) $entry, ' - ')) {
+                $normalized[] = $entry;
+                continue;
+            }
+
+            foreach ($available->where('course_name', $entry) as $matchedCourse) {
+                $normalized[] = ($matchedCourse->category ?: 'General').' - '.$matchedCourse->course_name;
+            }
+        }
+
+        $this->teaching_courses = array_values(array_unique($normalized));
     }
 
     #[Computed]
@@ -87,10 +102,13 @@ new #[Title('Courses settings')] class extends Component {
                         </div>
                         <div class="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
                             @foreach ($courses as $course)
+                                @php
+                                    $courseKey = ($course->category ?: 'General').' - '.$course->course_name;
+                                @endphp
                                 <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-sm text-zinc-700 transition hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60">
                                     <input
                                         type="checkbox"
-                                        value="{{ $course->course_name }}"
+                                        value="{{ $courseKey }}"
                                         wire:model="teaching_courses"
                                         class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
                                     >

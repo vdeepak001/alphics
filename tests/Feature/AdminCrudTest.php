@@ -914,6 +914,14 @@ class AdminCrudTest extends TestCase
         Course::create([
             'category' => 'Kids',
             'course_language' => 'English',
+            'course_name' => 'Spoken English',
+            'time_period' => '8 Weeks',
+            'active_status' => true,
+        ]);
+
+        Course::create([
+            'category' => 'Kids',
+            'course_language' => 'English',
             'course_name' => 'Inactive Course',
             'time_period' => '4 Weeks',
             'active_status' => false,
@@ -928,12 +936,12 @@ class AdminCrudTest extends TestCase
 
         Livewire::actingAs($teacherUser)
             ->test('pages::settings.courses')
-            ->set('teaching_courses', ['Kids Alphics', 'Spoken English'])
+            ->set('teaching_courses', ['Kids - Kids Alphics', 'Adults - Spoken English'])
             ->call('saveCourses')
             ->assertHasNoErrors();
 
         $adminTeacher->refresh();
-        $this->assertSame(['Kids Alphics', 'Spoken English'], $adminTeacher->teaching_courses);
+        $this->assertSame(['Kids - Kids Alphics', 'Adults - Spoken English'], $adminTeacher->teaching_courses);
 
         $sales = User::factory()->create(['role' => 'sales']);
         $this->actingAs($sales)
