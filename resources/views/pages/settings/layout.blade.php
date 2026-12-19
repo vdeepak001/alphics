@@ -1,3 +1,5 @@
+@props(['heading' => '', 'subheading' => '', 'wide' => false])
+
 <div class="flex items-start max-md:flex-col">
     <div class="me-10 w-full pb-4 md:w-[220px]">
         <flux:navlist aria-label="{{ __('Settings') }}">
@@ -18,8 +20,8 @@
 
         <div @class([
             'mt-5 w-full',
-            'max-w-4xl' => request()->routeIs('courses.edit'),
-            'max-w-lg' => ! request()->routeIs('courses.edit'),
+            'max-w-4xl' => $wide,
+            'max-w-lg' => ! $wide,
         ])>
             {{ $slot }}
         </div>

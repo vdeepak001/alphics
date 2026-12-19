@@ -28,7 +28,7 @@ new #[Title('Courses settings')] class extends Component {
             }
 
             foreach ($available->where('course_name', $entry) as $matchedCourse) {
-                $normalized[] = ($matchedCourse->category ?: 'General').' - '.$matchedCourse->course_name;
+                $normalized[] = ($matchedCourse->category ?: 'General') . ' - ' . $matchedCourse->course_name;
             }
         }
 
@@ -38,11 +38,7 @@ new #[Title('Courses settings')] class extends Component {
     #[Computed]
     public function availableCourses()
     {
-        return Course::query()
-            ->where('active_status', true)
-            ->orderBy('category')
-            ->orderBy('course_name')
-            ->get();
+        return Course::query()->where('active_status', true)->orderBy('category')->orderBy('course_name')->get();
     }
 
     public function saveCourses(): void
@@ -71,29 +67,31 @@ new #[Title('Courses settings')] class extends Component {
     private function resolveTeacherAdminUser(): ?AdminUser
     {
         $user = Auth::user();
-        if (! $user) {
+        if (!$user) {
             return null;
         }
 
-        return AdminUser::query()->where('email', $user->email)->first()
-            ?? AdminUser::query()->where('role', 'teacher')->where('name', $user->name)->first();
+        return AdminUser::query()->where('email', $user->email)->first() ?? AdminUser::query()->where('role', 'teacher')->where('name', $user->name)->first();
     }
 }; ?>
 
 <section class="w-full">
     @include('partials.settings-heading')
 
-    <x-pages::settings.layout :heading="__('Courses')" :subheading="__('Select the courses you teach')">
+    <x-pages::settings.layout :heading="__('Courses')" :subheading="__('Select the courses you teach')" :wide="true">
         <form wire:submit="saveCourses" class="my-6 w-full space-y-6">
-            <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900/50">
+            <div
+                class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900/50">
                 @php
                     $groupedCourses = $this->availableCourses->groupBy('category');
                 @endphp
 
                 @forelse ($groupedCourses as $category => $courses)
                     <div class="p-4 sm:p-5">
-                        <div class="mb-3 flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
-                            <span class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:bg-indigo-500/15 dark:text-indigo-300">
+                        <div
+                            class="mb-3 flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                            <span
+                                class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:bg-indigo-500/15 dark:text-indigo-300">
                                 {{ $category ?: __('General') }}
                             </span>
                             <span class="text-xs text-zinc-400 dark:text-zinc-500">
@@ -103,15 +101,12 @@ new #[Title('Courses settings')] class extends Component {
                         <div class="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
                             @foreach ($courses as $course)
                                 @php
-                                    $courseKey = ($course->category ?: 'General').' - '.$course->course_name;
+                                    $courseKey = ($course->category ?: 'General') . ' - ' . $course->course_name;
                                 @endphp
-                                <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-sm text-zinc-700 transition hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60">
-                                    <input
-                                        type="checkbox"
-                                        value="{{ $courseKey }}"
-                                        wire:model="teaching_courses"
-                                        class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
-                                    >
+                                <label
+                                    class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-sm text-zinc-700 transition hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60">
+                                    <input type="checkbox" value="{{ $courseKey }}" wire:model="teaching_courses"
+                                        class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500">
                                     <span>{{ $course->course_name }}</span>
                                 </label>
                             @endforeach
