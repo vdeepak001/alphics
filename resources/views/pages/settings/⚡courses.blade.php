@@ -70,19 +70,24 @@ new #[Title('Courses settings')] class extends Component {
 
     <x-pages::settings.layout :heading="__('Courses')" :subheading="__('Select the courses you teach')">
         <form wire:submit="saveCourses" class="my-6 w-full space-y-6">
-            <div class="max-h-96 space-y-4 overflow-y-auto rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
+            <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900/50">
                 @php
                     $groupedCourses = $this->availableCourses->groupBy('category');
                 @endphp
 
                 @forelse ($groupedCourses as $category => $courses)
-                    <div>
-                        <p class="mb-2 text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
-                            {{ $category ?: __('General') }}
-                        </p>
-                        <div class="grid gap-2 sm:grid-cols-2">
+                    <div class="p-4 sm:p-5">
+                        <div class="mb-3 flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                            <span class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:bg-indigo-500/15 dark:text-indigo-300">
+                                {{ $category ?: __('General') }}
+                            </span>
+                            <span class="text-xs text-zinc-400 dark:text-zinc-500">
+                                {{ $courses->count() }} {{ __('courses') }}
+                            </span>
+                        </div>
+                        <div class="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
                             @foreach ($courses as $course)
-                                <label class="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+                                <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-sm text-zinc-700 transition hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60">
                                     <input
                                         type="checkbox"
                                         value="{{ $course->course_name }}"
@@ -95,7 +100,7 @@ new #[Title('Courses settings')] class extends Component {
                         </div>
                     </div>
                 @empty
-                    <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('No active courses available.') }}</p>
+                    <p class="p-4 text-sm text-zinc-500 dark:text-zinc-400">{{ __('No active courses available.') }}</p>
                 @endforelse
             </div>
 
