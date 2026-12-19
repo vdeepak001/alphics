@@ -18,7 +18,7 @@
         $whatsapp = null;
     }
 
-    $showCallActions = auth()->user()?->isSales() ?? false;
+    $showCallActions = auth()->user()?->isSales() || auth()->user()?->isSalesAdmin();
 @endphp
 
 @if ($raw !== '' && ! $showCallActions)

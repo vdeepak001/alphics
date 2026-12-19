@@ -1055,6 +1055,17 @@
                                         <x-phone-actions :number="$lead->student_phone_no" />
                                     </div>
                                 @endif
+                                @if ($isSalesAdmin)
+                                    <div class="flex items-center justify-start text-xs sm:flex-1">
+                                        @if ($lead->status === 'block' && ($lead->sales_person_name || $lead->demo_teacher_name))
+                                            <span class="font-medium text-zinc-700 dark:text-zinc-200">
+                                                {{ $lead->sales_person_name ?: $lead->demo_teacher_name }}
+                                            </span>
+                                        @else
+                                            <span class="text-zinc-400">—</span>
+                                        @endif
+                                    </div>
+                                @endif
                                 <div @class([
                                     'flex items-center gap-2.5',
                                     'justify-end sm:flex-1' => $isSalesDashboard,
