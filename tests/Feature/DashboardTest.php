@@ -289,7 +289,8 @@ class DashboardTest extends TestCase
             ->assertSee('AP-SA-2')
             ->assertSee('Gayathri Teacher')
             ->assertSee('Deepak Teacher')
-            ->assertDontSee($asha->name)
+            ->assertSee($asha->name)
+            ->assertSee($usha->name)
             ->assertSee('tel:+919111100001', false)
             ->assertSee('https://wa.me/919111100001', false)
             ->assertSee(route('teachers.index'));

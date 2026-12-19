@@ -1040,13 +1040,20 @@
                                         @endunless
                                         {{ $lead->student_class ? '• ' . $lead->student_class : '' }}
                                         {{ $lead->student_school ? '• ' . $lead->student_school : '' }}
-                                        @if ($lead->status === 'block' && $lead->demo_datetime)
-                                            &bull; {{ __('Demo:') }} {{ $lead->demo_datetime->format('d/m/Y h:i A') }}
-                                        @endif
-                                        @if ($lead->demo_teacher_name)
-                                            &bull; <span
-                                                class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Demo by:') }}
-                                                {{ $lead->demo_teacher_name }}</span>
+                                        @if ($isSalesAdmin)
+                                            @if ($lead->sales_person_name)
+                                                &bull; <span
+                                                    class="font-medium text-emerald-600 dark:text-emerald-400">{{ $lead->sales_person_name }}</span>
+                                            @endif
+                                        @else
+                                            @if ($lead->status === 'block' && $lead->demo_datetime)
+                                                &bull; {{ __('Demo:') }} {{ $lead->demo_datetime->format('d/m/Y h:i A') }}
+                                            @endif
+                                            @if ($lead->demo_teacher_name)
+                                                &bull; <span
+                                                    class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Demo by:') }}
+                                                    {{ $lead->demo_teacher_name }}</span>
+                                            @endif
                                         @endif
                                     </p>
                                 </div>
@@ -1056,11 +1063,18 @@
                                     </div>
                                 @endif
                                 @if ($isSalesAdmin)
-                                    <div class="flex items-center justify-start text-xs sm:flex-1">
-                                        @if ($lead->status === 'block' && $lead->demo_teacher_name)
-                                            <span class="font-medium text-zinc-700 dark:text-zinc-200">
-                                                {{ $lead->demo_teacher_name }}
-                                            </span>
+                                    <div class="flex flex-col justify-start text-xs sm:flex-1">
+                                        @if ($lead->status === 'block' && ($lead->demo_teacher_name || $lead->demo_datetime))
+                                            @if ($lead->demo_teacher_name)
+                                                <span class="font-bold text-emerald-600 dark:text-emerald-400">
+                                                    {{ \Illuminate\Support\Str::title($lead->demo_teacher_name) }}
+                                                </span>
+                                            @endif
+                                            @if ($lead->demo_datetime)
+                                                <span class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                                    {{ __('Demo:') }} {{ $lead->demo_datetime->format('d/m/Y h:i A') }}
+                                                </span>
+                                            @endif
                                         @else
                                             <span class="text-zinc-400">—</span>
                                         @endif
