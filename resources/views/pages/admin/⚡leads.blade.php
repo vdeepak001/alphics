@@ -383,18 +383,18 @@ new #[Title('Leads')] class extends Component {
     </div>
 
     <div
-        class="flex flex-col gap-3 rounded-2xl border border-zinc-200/90 bg-white/95 p-4 shadow-sm sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div class="flex-1">
+        class="flex flex-col gap-3 rounded-2xl border border-zinc-200/90 bg-white/95 p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="min-w-0 flex-1">
             <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
                 :placeholder="__('Search by lead #, student name, phone, or email...')" />
         </div>
-        <div class="w-full sm:w-40">
+        <div class="w-full shrink-0 sm:w-36">
             <flux:input wire:model.live="fromDate" type="date" :aria-label="__('From Date')" />
         </div>
-        <div class="w-full sm:w-40">
+        <div class="w-full shrink-0 sm:w-36">
             <flux:input wire:model.live="toDate" type="date" :aria-label="__('To Date')" />
         </div>
-        <div class="w-full sm:w-48">
+        <div class="w-full shrink-0 sm:w-44">
             <flux:select wire:model.live="teacherFilter">
                 <option value="">{{ __('All Teachers') }}</option>
                 @foreach ($this->availableTeachers as $teacher)
@@ -402,7 +402,7 @@ new #[Title('Leads')] class extends Component {
                 @endforeach
             </flux:select>
         </div>
-        <div class="w-full sm:w-48">
+        <div class="w-full shrink-0 sm:w-40">
             <flux:select wire:model.live="statusFilter">
                 <option value="">{{ __('All Statuses') }}</option>
                 @foreach (Lead::STATUSES as $key => $label)
