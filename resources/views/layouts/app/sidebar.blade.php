@@ -41,6 +41,12 @@
                         <flux:sidebar.item icon="book-open" :href="route('courses.index')" :current="request()->routeIs('courses.*')" wire:navigate>
                             {{ __('Courses') }}
                         </flux:sidebar.item>
+
+                        @if (auth()->user()?->isSales())
+                            <flux:sidebar.item icon="users" :href="route('teachers.index')" :current="request()->routeIs('teachers.*')" wire:navigate>
+                                {{ __('Teacher') }}
+                            </flux:sidebar.item>
+                        @endif
                     @endif
 
                     @if (auth()->user()?->canAccessReports())

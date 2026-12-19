@@ -797,4 +797,60 @@ class AdminCrudTest extends TestCase
             ->assertSee('Open Lead Visible')
             ->assertDontSee('Blocked By Sales A');
     }
+
+    public function test_sales_can_view_active_teachers_menu_and_page(): void
+    {
+        $sales = User::factory()->create(['role' => 'sales']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $accounts = User::factory()->create(['role' => 'accounts']);
+
+        AdminUser::create([
+            'name' => 'Active Teacher One',
+            'email' => 'activeteacher@alphics.test',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'type' => 'full_time',
+            'teaching_courses' => ['Kids Alphics'],
+            'active_status' => true,
+        ]);
+
+        AdminUser::create([
+            'name' => 'Inactive Teacher Two',
+            'email' => 'inactiveteacher@alphics.test',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'type' => 'part_time',
+            'active_status' => false,
+        ]);
+
+        AdminUser::create([
+            'name' => 'Sales Colleague',
+            'email' => 'salescolleague@alphics.test',
+            'password' => 'password123',
+            'role' => 'sales',
+            'type' => 'full_time',
+            'active_status' => true,
+        ]);
+
+        $this->actingAs($sales)
+            ->get(route('teachers.index'))
+            ->assertOk()
+            ->assertSee('Active Teacher One')
+            ->assertSee('Kids Alphics')
+            ->assertDontSee('Inactive Teacher Two')
+            ->assertDontSee('Sales Colleague');
+
+        $this->actingAs($sales)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('teachers.index'));
+
+        $this->actingAs($teacher)
+            ->get(route('teachers.index'))
+            ->assertForbidden();
+
+        $this->actingAs($accounts)
+            ->get(route('teachers.index'))
+            ->assertForbidden();
+    }
 }

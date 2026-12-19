@@ -27,6 +27,9 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('courses', 'pages::admin.courses')
         ->middleware('not_accounts')
         ->name('courses.index');
+    Route::livewire('teachers', 'pages::admin.teachers')
+        ->middleware('leads_access')
+        ->name('teachers.index');
     Route::livewire('leads', 'pages::admin.leads')
         ->middleware('leads_access')
         ->name('leads.index');
