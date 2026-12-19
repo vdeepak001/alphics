@@ -295,6 +295,14 @@ new #[Title('Lead Details')] class extends Component {
                 <flux:textarea wire:model="not_interested_reason" :label="__('Reason for Not Interested')"
                     rows="2" />
             </div>
+        @elseif ($status === 'no_response')
+            <div
+                class="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+                <p class="text-xs font-semibold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
+                    {{ __('No Response Details') }}</p>
+                <flux:textarea wire:model="not_interested_reason" :label="__('Reason for No Response')"
+                    rows="2" />
+            </div>
         @elseif (in_array($status, ['block', 'demo', 'booked']))
             <div
                 class="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 dark:border-indigo-500/30 dark:bg-indigo-500/10">

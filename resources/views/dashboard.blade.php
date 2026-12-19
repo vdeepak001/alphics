@@ -69,6 +69,7 @@
             'open' => ['bar' => 'bg-sky-500', 'dot' => 'bg-sky-500'],
             'call_later' => ['bar' => 'bg-amber-500', 'dot' => 'bg-amber-500'],
             'not_interested' => ['bar' => 'bg-zinc-400', 'dot' => 'bg-zinc-400'],
+            'no_response' => ['bar' => 'bg-slate-400', 'dot' => 'bg-slate-400'],
             'block' => ['bar' => 'bg-rose-500', 'dot' => 'bg-rose-500'],
             'demo' => ['bar' => 'bg-purple-600', 'dot' => 'bg-purple-600'],
             'booked' => ['bar' => 'bg-emerald-500', 'dot' => 'bg-emerald-500'],
@@ -977,6 +978,8 @@
                                             $lead->status === 'call_later',
                                         'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' =>
                                             $lead->status === 'not_interested',
+                                        'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' =>
+                                            $lead->status === 'no_response',
                                         'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' =>
                                             $lead->status === 'block',
                                         'bg-purple-600 text-white shadow-xs' => $lead->status === 'demo',

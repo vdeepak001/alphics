@@ -39,7 +39,8 @@ class Lead extends Model
         'open' => 'Open',
         'call_later' => 'Call Later',
         'not_interested' => 'Not Interested',
-        'block' => 'Block',
+        'no_response' => 'No Response',
+        'block' => 'Lock',
         'demo' => 'Demo',
         'booked' => 'Booked',
     ];
