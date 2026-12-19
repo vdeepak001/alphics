@@ -948,4 +948,34 @@ class AdminCrudTest extends TestCase
             ->get(route('courses.edit'))
             ->assertForbidden();
     }
+
+    public function test_leads_date_filter_and_pdf_export(): void
+    {
+        $salesAdmin = User::factory()->create(['role' => 'sales_admin']);
+
+        Lead::create([
+            'lead_number' => 'AP-DATE-1',
+            'lead_date' => '2026-12-01',
+            'student_phone_no' => '9111100011',
+            'student_name' => 'Early Lead',
+            'status' => 'open',
+        ]);
+
+        Lead::create([
+            'lead_number' => 'AP-DATE-2',
+            'lead_date' => '2026-12-15',
+            'student_phone_no' => '9111100012',
+            'student_name' => 'Mid Lead',
+            'status' => 'open',
+        ]);
+
+        Livewire::actingAs($salesAdmin)
+            ->test('pages::admin.leads')
+            ->set('fromDate', '2026-12-10')
+            ->set('toDate', '2026-12-20')
+            ->assertSee('AP-DATE-2')
+            ->assertDontSee('AP-DATE-1')
+            ->call('exportPdf')
+            ->assertFileDownloaded('leads-' . now()->format('Y-m-d') . '.pdf');
+    }
 }

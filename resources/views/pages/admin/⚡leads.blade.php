@@ -3,6 +3,7 @@
 use App\Models\AdminUser;
 use App\Models\Course;
 use App\Models\Lead;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Flux\Flux;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -15,6 +16,9 @@ new #[Title('Leads')] class extends Component {
 
     public string $search = '';
     public string $statusFilter = '';
+    public string $teacherFilter = '';
+    public string $fromDate = '';
+    public string $toDate = '';
 
     public bool $showFormModal = false;
     public bool $showDeleteModal = false;
@@ -70,6 +74,39 @@ new #[Title('Leads')] class extends Component {
         $this->resetPage();
     }
 
+    public function updatedTeacherFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFromDate(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedToDate(): void
+    {
+        $this->resetPage();
+    }
+
+    public function exportPdf()
+    {
+        $leads = $this->filteredLeadsQuery()->orderByDesc('lead_id')->get();
+
+        $pdf = Pdf::loadView('pdf.leads', [
+            'leads' => $leads,
+            'fromDate' => $this->fromDate,
+            'toDate' => $this->toDate,
+            'statusFilter' => $this->statusFilter,
+            'teacherFilter' => $this->teacherFilter,
+        ])->setPaper('a4', 'landscape');
+
+        return response()->streamDownload(
+            fn () => print($pdf->output()),
+            'leads-' . now()->format('Y-m-d') . '.pdf'
+        );
+    }
+
     public function updatedCategory(): void
     {
         $this->course_interested = '';
@@ -77,6 +114,13 @@ new #[Title('Leads')] class extends Component {
 
     #[Computed]
     public function leads()
+    {
+        return $this->filteredLeadsQuery()
+            ->orderByDesc('lead_id')
+            ->paginate(20);
+    }
+
+    private function filteredLeadsQuery()
     {
         return Lead::query()
             ->visibleToUser(auth()->user())
@@ -92,8 +136,9 @@ new #[Title('Leads')] class extends Component {
                 });
             })
             ->when($this->statusFilter !== '', fn($q) => $q->where('status', $this->statusFilter))
-            ->orderByDesc('lead_id')
-            ->paginate(20);
+            ->when($this->teacherFilter !== '', fn($q) => $q->where('demo_teacher_name', $this->teacherFilter))
+            ->when($this->fromDate !== '', fn($q) => $q->whereDate('lead_date', '>=', $this->fromDate))
+            ->when($this->toDate !== '', fn($q) => $q->whereDate('lead_date', '<=', $this->toDate));
     }
 
     #[Computed]
@@ -298,9 +343,14 @@ new #[Title('Leads')] class extends Component {
                 </flux:text>
             </div>
 
-            <flux:button variant="primary" icon="plus" wire:click="openCreate">
-                {{ __('Add Lead') }}
-            </flux:button>
+            <div class="flex flex-wrap items-center gap-2">
+                <flux:button variant="outline" icon="arrow-down-tray" wire:click="exportPdf">
+                    {{ __('Export PDF') }}
+                </flux:button>
+                <flux:button variant="primary" icon="plus" wire:click="openCreate">
+                    {{ __('Add Lead') }}
+                </flux:button>
+            </div>
         </div>
     </div>
 
@@ -337,6 +387,20 @@ new #[Title('Leads')] class extends Component {
         <div class="flex-1">
             <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
                 :placeholder="__('Search by lead #, student name, phone, or email...')" />
+        </div>
+        <div class="w-full sm:w-40">
+            <flux:input wire:model.live="fromDate" type="date" :aria-label="__('From Date')" />
+        </div>
+        <div class="w-full sm:w-40">
+            <flux:input wire:model.live="toDate" type="date" :aria-label="__('To Date')" />
+        </div>
+        <div class="w-full sm:w-48">
+            <flux:select wire:model.live="teacherFilter">
+                <option value="">{{ __('All Teachers') }}</option>
+                @foreach ($this->availableTeachers as $teacher)
+                    <option value="{{ $teacher->name }}">{{ $teacher->name }}</option>
+                @endforeach
+            </flux:select>
         </div>
         <div class="w-full sm:w-48">
             <flux:select wire:model.live="statusFilter">
