@@ -1042,7 +1042,7 @@
                                         {{ $lead->student_school ? '• ' . $lead->student_school : '' }}
                                         @if ($isSalesAdmin)
                                             @if ($lead->sales_person_name)
-                                                &bull; <span
+                                                <br><span
                                                     class="font-medium text-emerald-600 dark:text-emerald-400">{{ $lead->sales_person_name }}</span>
                                             @endif
                                         @else
