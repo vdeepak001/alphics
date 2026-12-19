@@ -250,18 +250,20 @@ class DashboardTest extends TestCase
             'lead_number' => 'AP-SA-1',
             'lead_date' => '2026-12-19',
             'student_phone_no' => '9111100001',
-            'student_name' => 'Asha Locked',
+            'student_name' => 'Locked Student One',
             'status' => 'block',
             'sales_person_name' => $asha->name,
+            'demo_teacher_name' => 'Gayathri Teacher',
         ]);
 
         Lead::create([
             'lead_number' => 'AP-SA-2',
             'lead_date' => '2026-12-19',
             'student_phone_no' => '9111100002',
-            'student_name' => 'Usha Locked',
+            'student_name' => 'Locked Student Two',
             'status' => 'block',
             'sales_person_name' => $usha->name,
+            'demo_teacher_name' => 'Deepak Teacher',
         ]);
 
         Lead::create([
@@ -285,8 +287,9 @@ class DashboardTest extends TestCase
             ->assertSee('Not Interested / No Response')
             ->assertSee('AP-SA-1')
             ->assertSee('AP-SA-2')
-            ->assertSee('Asha')
-            ->assertSee('Usha')
+            ->assertSee('Gayathri Teacher')
+            ->assertSee('Deepak Teacher')
+            ->assertDontSee($asha->name)
             ->assertSee('tel:+919111100001', false)
             ->assertSee('https://wa.me/919111100001', false)
             ->assertSee(route('teachers.index'));

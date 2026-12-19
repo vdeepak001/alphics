@@ -1057,9 +1057,9 @@
                                 @endif
                                 @if ($isSalesAdmin)
                                     <div class="flex items-center justify-start text-xs sm:flex-1">
-                                        @if ($lead->status === 'block' && ($lead->sales_person_name || $lead->demo_teacher_name))
+                                        @if ($lead->status === 'block' && $lead->demo_teacher_name)
                                             <span class="font-medium text-zinc-700 dark:text-zinc-200">
-                                                {{ $lead->sales_person_name ?: $lead->demo_teacher_name }}
+                                                {{ $lead->demo_teacher_name }}
                                             </span>
                                         @else
                                             <span class="text-zinc-400">—</span>
