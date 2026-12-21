@@ -46,6 +46,7 @@ new #[Title('Leads')] class extends Component {
     public string $class_from_time = '';
     public string $class_to_time = '';
     public string $demo_teacher_name = '';
+    public string $sales_person_name = '';
     public string $demo_taken_at_display = '';
 
     public function mount(): void
@@ -110,6 +111,7 @@ new #[Title('Leads')] class extends Component {
     public function updatedCategory(): void
     {
         $this->course_interested = '';
+        $this->sales_person_name = '';
     }
 
     #[Computed]
@@ -174,6 +176,24 @@ new #[Title('Leads')] class extends Component {
             ->get();
     }
 
+    #[Computed]
+    public function canAssignSalesPerson(): bool
+    {
+        $user = auth()->user();
+
+        return $user ? ($user->isSuperAdmin() || $user->role === 'admin') : false;
+    }
+
+    #[Computed]
+    public function availableSalesPeople()
+    {
+        return AdminUser::query()
+            ->where('role', 'sales')
+            ->where('active_status', true)
+            ->orderBy('name')
+            ->get();
+    }
+
     public function openCreate(): void
     {
         $this->resetForm();
@@ -208,6 +228,7 @@ new #[Title('Leads')] class extends Component {
         $this->class_from_time = $lead->class_from_time ? substr((string) $lead->class_from_time, 0, 5) : '';
         $this->class_to_time = $lead->class_to_time ? substr((string) $lead->class_to_time, 0, 5) : '';
         $this->demo_teacher_name = (string) ($lead->demo_teacher_name ?? '');
+        $this->sales_person_name = (string) ($lead->sales_person_name ?? '');
         $this->demo_taken_at_display = $lead->demo_taken_at?->format('d/m/Y, h:i A') ?? '';
 
         $this->resetValidation();
@@ -236,6 +257,7 @@ new #[Title('Leads')] class extends Component {
             'class_from_time' => ['nullable', 'string', 'max:20'],
             'class_to_time' => ['nullable', 'string', 'max:20'],
             'demo_teacher_name' => ['nullable', 'string', 'max:255'],
+            'sales_person_name' => ['nullable', 'string', 'max:255'],
         ], [
             'student_phone_no.required' => __('Phone number is required.'),
             'student_phone_no.regex' => __('Please enter a valid phone number (7 to 20 digits).'),
@@ -265,12 +287,21 @@ new #[Title('Leads')] class extends Component {
                 $validated['sales_person_name'] = $validated['status'] === 'open'
                     ? null
                     : ($lead->sales_person_name ?: auth()->user()->name);
+            } elseif ($this->canAssignSalesPerson) {
+                $validated['sales_person_name'] = ($validated['sales_person_name'] ?? '') ?: null;
+            } else {
+                unset($validated['sales_person_name']);
             }
             $lead->update($validated);
             $lead->syncBookedStudentAndCourses();
             Flux::toast(variant: 'success', text: __('Lead updated.'));
         } else {
-            $validated['status'] = 'open';
+            if ($this->canAssignSalesPerson && ! empty($validated['sales_person_name'])) {
+                $validated['status'] = 'block';
+            } else {
+                unset($validated['sales_person_name']);
+                $validated['status'] = 'open';
+            }
             $validated['lead_number'] = $this->lead_number ?: ('AP'.(10000 + ((int) Lead::max('lead_id') + 1)));
             Lead::create($validated);
             Flux::toast(variant: 'success', text: __('Lead created.'));
@@ -313,6 +344,7 @@ new #[Title('Leads')] class extends Component {
         $this->contact_person = '';
         $this->category = '';
         $this->course_interested = '';
+        $this->sales_person_name = '';
         $this->email_id = '';
         $this->lead_from = '';
         $this->status = 'open';
@@ -634,11 +666,24 @@ new #[Title('Leads')] class extends Component {
                         @foreach (Lead::STATUSES as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
+                    @elseif ($this->canAssignSalesPerson && $sales_person_name !== '')
+                        <option value="block">{{ Lead::STATUSES['block'] }}</option>
                     @else
                         <option value="open">{{ __('Open') }}</option>
                     @endif
                 </flux:select>
             </div>
+
+            @if ($this->canAssignSalesPerson)
+                <div>
+                    <flux:select wire:model.live="sales_person_name" :label="__('Assign Sales Person (Locks Immediately)')">
+                        <option value="">{{ __('Unassigned (Open)') }}</option>
+                        @foreach ($this->availableSalesPeople as $salesUser)
+                            <option value="{{ $salesUser->name }}">{{ $salesUser->name }}</option>
+                        @endforeach
+                    </flux:select>
+                </div>
+            @endif
 
             @if ($editingId && $status === 'call_later')
                 <div class="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">

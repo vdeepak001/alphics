@@ -436,20 +436,20 @@ class AdminCrudTest extends TestCase
             ->call('openCompleteModal', $assignment->course_assigned_id)
             ->assertForbidden();
 
+        $today = now()->toDateString();
+
         // Teacher can complete the course with end_date and feedbacks
         Livewire::actingAs($teacher)
             ->test('pages::admin.teacher-panel')
             ->call('openCompleteModal', $assignment->course_assigned_id)
-            ->set('end_date', '2026-12-20')
+            ->set('end_date', $today)
             ->set('feedbacks', 'Great progress in blending and reading.')
             ->call('saveCompletion')
             ->assertHasNoErrors();
 
         $assignment->refresh();
-        $this->assertSame('2026-12-20', $assignment->end_date?->toDateString());
+        $this->assertSame($today, $assignment->end_date?->toDateString());
         $this->assertSame('Great progress in blending and reading.', $assignment->feedbacks);
-
-        $today = now()->toDateString();
 
         // Teacher Activity Updater: record daily activity (booked) then complete course (course_completed)
         Livewire::actingAs($teacher)
@@ -977,5 +977,56 @@ class AdminCrudTest extends TestCase
             ->assertDontSee('AP-DATE-1')
             ->call('exportPdf')
             ->assertFileDownloaded('leads-' . now()->format('Y-m-d') . '.pdf');
+    }
+
+    public function test_super_admin_and_admin_can_assign_sales_person_when_adding_lead_to_lock_immediately(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $asha = User::factory()->create(['role' => 'sales', 'name' => 'Asha Sales']);
+        $usha = User::factory()->create(['role' => 'sales', 'name' => 'Usha Sales']);
+
+        AdminUser::create([
+            'name' => 'Asha Sales',
+            'email' => 'asha.sales@alphics.test',
+            'password' => 'password123',
+            'role' => 'sales',
+            'active_status' => true,
+        ]);
+
+        Livewire::actingAs($superAdmin)
+            ->test('pages::admin.leads')
+            ->call('openCreate')
+            ->set('student_name', 'Assigned To Asha')
+            ->set('student_phone_no', '9222200001')
+            ->set('sales_person_name', 'Asha Sales')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $lead = Lead::where('student_phone_no', '9222200001')->firstOrFail();
+        $this->assertSame('block', $lead->status);
+        $this->assertSame('Asha Sales', $lead->sales_person_name);
+
+        $this->actingAs($asha)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertSee('Assigned To Asha');
+
+        $this->actingAs($usha)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertDontSee('Assigned To Asha');
+
+        Livewire::actingAs($admin)
+            ->test('pages::admin.leads')
+            ->call('openCreate')
+            ->set('student_name', 'Open From Admin')
+            ->set('student_phone_no', '9222200002')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $openLead = Lead::where('student_phone_no', '9222200002')->firstOrFail();
+        $this->assertSame('open', $openLead->status);
+        $this->assertNull($openLead->sales_person_name);
     }
 }
