@@ -960,7 +960,7 @@
                     </div>
                 </div>
 
-                <div
+                <div x-data="{ visible: 8, total: {{ $teacherOccupation->count() }} }"
                     class="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-lg shadow-zinc-900/5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
                     <div
                         class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-100 bg-amber-50/70 px-6 py-4 dark:border-amber-500/20 dark:bg-amber-500/10">
@@ -979,6 +979,8 @@
                         @forelse ($teacherOccupation as $teacherRow)
                             <a href="{{ route('students.index', ['status' => 'booked', 'teacher' => $teacherRow['name']]) }}"
                                 wire:navigate
+                                x-show="{{ $loop->index }} < visible"
+                                @if ($loop->index >= 8) x-cloak @endif
                                 class="flex cursor-pointer items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
                                 <span class="truncate font-medium text-zinc-900 dark:text-white">
                                     {{ $teacherRow['name'] }}
@@ -994,6 +996,15 @@
                             </div>
                         @endforelse
                     </div>
+                    @if ($teacherOccupation->count() > 8)
+                        <div x-show="visible < total"
+                            class="border-t border-zinc-200/80 px-6 py-3 text-center dark:border-zinc-800">
+                            <button type="button" @click="visible += 8"
+                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
+                                {{ __('View more') }}
+                            </button>
+                        </div>
+                    @endif
                 </div>
             </div>
         @endif
