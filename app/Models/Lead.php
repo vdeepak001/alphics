@@ -38,6 +38,7 @@ class Lead extends Model
     public const STATUSES = [
         'open' => 'Open',
         'call_later' => 'Call Later',
+        'details_shared' => 'Details Shared',
         'not_interested' => 'Not Interested',
         'no_response' => 'No Response',
         'block' => 'Block',
